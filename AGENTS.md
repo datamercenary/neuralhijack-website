@@ -1,0 +1,227 @@
+# AGENTS.md — neuralhijack.net
+
+Guidance for any coding agent (Claude Code, Copilot, Codex, Cursor, …) working in this repo.
+Read it all before changing anything. Rules marked **MUST** are not negotiable without the owner's say-so.
+Where this file and the code disagree, say so to the owner instead of quietly picking one.
+
+## Vision
+
+neuralhijack.net is a website that behaves like a **command prompt**, built only from HTML, CSS and
+JavaScript that runs in any phone or computer browser. No installs, no accounts, no build step.
+
+- **Primary content:** learning/study tools and games: math, language, and later science, biology
+  and other subjects, plus data explorations.
+- **Learning engine (long-term):** subjects share one drill/study engine that loads content from data
+  files, records speed and accuracy, works out what the user knows, and adapts what it shows next to
+  improve learning and retention.
+- **Testbed:** a home for other projects, starting with a hex-war strategy game developed in a
+  separate repo and served from `lab/hexwar/`.
+- **A filesystem to explore:** users move around the site with a few shell commands (`ls`, `cd`,
+  `run`, `help`) and `help` describes every folder and app.
+- **Mobile:** touch devices get an **on-screen keyboard made in HTML/CSS/JS**, never the OS keyboard.
+- **Look:** a green CRT terminal (scanlines, glow, Share Tech Mono).
+
+When a choice comes up, pick the one that keeps the site static, fast on cheap phones, and terminal-like.
+
+## Hard rules
+
+1. **MUST keep prompt I/O inside the prompt hierarchy.** When a page shows the prompt, echoed
+   commands, output, errors, questions, scores and help text all go in as `.shell-line` rows inside
+   `#shell`. Long output scrolls inside `#shell`. Never add overlays, modals, toasts, pagers or
+   `document.body` children to show prompt text. This rule has been broken before (a full-screen
+   "screen viewer" for `help`/`ls`); check for it in every change. See "Prompt layouts" for what a
+   page may change.
+2. **MUST keep the custom prompt.** The prompt is a hand-built editor. Do not replace it with
+   `<input>`, `<textarea>`, `contenteditable`, or a hidden focused input to bring up the OS keyboard.
+3. **MUST send every keystroke through one input function,** `NeuralHijackPrompt.input(key)`.
+   Physical `keydown` and on-screen keyboard taps both call it with standard
+   [`KeyboardEvent.key`](https://developer.mozilla.org/en-US/docs/Web/API/UI_Events/Keyboard_event_key_values)
+   names (`"a"`, `"Enter"`, `"Backspace"`, `"ArrowLeft"`, …). Pages hook in through `pageConfig`
+   and never keep a second text buffer or add their own `keydown` listener.
+4. **MUST stay static.** Plain files served by GitHub Pages. No bundler, no framework, no server code,
+   no `npm install` needed to run the site. A CDN `<script>` (e.g. D3 v7) is fine if it earns its place.
+5. **MUST use relative links and asset paths.** No leading `/`, and never hardcode
+   `www.neuralhijack.net` or the GitHub repo path. Resolve site-map destinations with
+   `new URL(href, siteRoot)`. The site has to work from a local static server and from Pages.
+   (`file://` isn't required, because loading data files needs HTTP.)
+6. **MUST NOT commit to `main`.** `main` is production (see "Workflow").
+7. Put user-typed text and loaded content into the DOM with `textContent`, never `innerHTML`.
+8. Don't execute arbitrary path input. `run` only launches apps registered in the site map.
+
+## The shell
+
+### DOM contract
+
+`#shell` is the prompt root. On the home page it is `<cell id="shell">` (custom tag, styled in
+`styles.css`); keep the id and the structure even if the tag changes.
+
+```html
+<cell id="shell">                         <!-- prompt root: everything the prompt shows lives here -->
+  <div class="shell-line">                <!-- echoed command or output row; scrolls inside #shell -->
+    <p><span>&gt; </span><span>ls</span></p>
+  </div>
+  <div class="shell-line">                <!-- the newest line is the active line -->
+    <p>
+      <span>&gt; </span>                  <!-- prefix -->
+      <span>typed text</span>             <!-- the buffer: the only place the input text lives -->
+    </p>
+    <p class="cursor-line">               <!-- cursor overlay, moved to each new active line -->
+      <span class="hide">__</span>        <!-- invisible spacer, prefix width -->
+      <span id="cursor-position" class="hide">____</span> <!-- invisible, one char per char before the cursor -->
+      <span class="blink">█</span>
+    </p>
+  </div>
+</cell>
+```
+
+The text stays in one `<span>` and the cursor is a second `<p>` positioned over it. Invisible spacer
+characters push the block cursor to the right column, which works because the font is monospace.
+This overlay cursor is the owner's design: keep it. (The refactored engine on
+`feature/first-data-plot` splits the text into before/under/after-cursor spans; port its features
+onto this structure instead.)
+
+### Prompt layouts
+
+Every page picks one of these. The rules inside `#shell` stay the same in all of them; what changes
+is where `#shell` sits and how many lines it shows.
+
+| Layout | Used by | What's allowed |
+|---|---|---|
+| **standard** | home prompt, first versions of study apps | `#shell` is the main content. The default line limit is 6 visible rows; older rows scroll within it. |
+| **docked** | data plot, apps with a visualization | The visualization comes first and `#shell` is docked below it (above the on-screen keyboard on mobile). The page sets its own line limit (the plot uses 3) and may turn off command echo. |
+| **headless** | rain game, advanced games | `#shell` isn't shown. The app draws its own UI (HUD, start/pause screens) and handles keys in `pageConfig.onKey`. Input still goes through `NeuralHijackPrompt.input`; `Escape` still leaves. |
+
+Simple apps start as **standard** and may move to **docked** or **headless** as they grow. Their own
+visuals and game UI live outside `#shell`. Anything worded like prompt output (command results,
+errors, help) still goes in `#shell`, or isn't shown at all on a headless page. Don't invent a fourth
+place for it.
+
+### Commands and the site map
+
+- `js/site-map.js` is the one registry of directories, pages and apps. Every directory and app has a
+  `description`, which is what `help` and `ls` display.
+- Built-ins (shared by every page, handled in `js/input.js`):
+  - `help [name]`: commands available here; with a name, describes that folder, app or command.
+  - `about`: the current page.
+  - `ls [path]`: the folders and apps at a location.
+  - `cd <path>`: move around (`..`, `/`, relative and absolute paths).
+  - `run <path> [--arg]`: launch a registered app, e.g. `run math/multiplication --facts`.
+  - `exit` or `Escape`: go to the page's exit target.
+  - `clear` / `cls`: empty `#shell`.
+  - `fullscreen`: toggle the browser's fullscreen mode (desktop and laptop).
+- Short aliases (`addition`, `rain`, …) are fine as long as they're listed in the site map.
+- Pages configure the prompt with `window.pageConfig` before loading `js/input.js`: `pageId`,
+  `siteRoot` (relative, e.g. `'../../'`), `currentDirectory`, `exitTarget`, `promptPrefix`,
+  `historyLimit`, `echoCommands`, `silentErrors`, `keyboard` (see below), `commands` (help text plus
+  optional `run` handlers), `onCommand(text, ctx)` for a page's own grammar (`mu=2`), and
+  `onKey(key)` for headless apps.
+- Keep `help` text in sync with the commands a page actually accepts.
+- Share behaviour through `js/`; don't copy the prompt into pages. (The math pages on `main` still
+  have inline copies. Replace them, don't add more.)
+
+### Keyboard handling
+
+- The keydown listener **deliberately blocks browser defaults**, including shortcuts, so the page
+  behaves like a terminal. Browser features the user needs come back as prompt commands (`fullscreen`
+  first). Some shortcuts can't be blocked at all (Ctrl/Cmd+W, Ctrl+T, Ctrl+N in most browsers), so
+  don't build on top of them.
+- Keys handled by the editor: printable characters, `Backspace`, `Delete`, `Enter`, `ArrowLeft/Right`,
+  `Home`/`End`, and `ArrowUp/Down` for history. Pages can restrict the allowed characters (digits only
+  on arithmetic drills).
+
+## On-screen keyboard
+
+- **Layouts:** `letters`, `numpad`, and `full` (letters and numbers).
+- A **toggle key** cycles through the layouts the page allows. The home prompt defaults to `full`.
+  A page restricts its layouts with `pageConfig.keyboard`, e.g.
+  `{ layouts: ['numpad'], default: 'numpad' }` for arithmetic drills; the toggle is hidden when only
+  one layout is allowed.
+- **Shown automatically on touch devices** (`(pointer: coarse)` / `(any-pointer: coarse)`).
+- **Keys are pure CSS/HTML,** no images: a seafoam-green key face with the legend **cut out**, so the
+  CRT background glow shows through the letter. If a true cut-out isn't possible somewhere, fall back
+  to a legend in the background colour `rgb(33, 40, 37)`. The old SVG key art in `keys/` is retired.
+- One shared script (planned: `js/keyboard.js`) renders the layouts. Each key calls
+  `NeuralHijackPrompt.input(key)` and nothing else: the keyboard never reads or writes `#shell`.
+- Use `pointerdown` and `touch-action: manipulation` (no double-tap zoom). Keys are at least ~44 px,
+  `user-select: none`, and the keyboard is fixed to the bottom without covering the active prompt line.
+
+## Study content and the learning engine
+
+Building toward this; follow it for new study apps.
+
+- **Content is data.** Drill/study items live in JSON files (e.g. `content/<subject>/<set>.json`)
+  that are loaded with `fetch()`. Generated sets like arithmetic facts may be written as a generator
+  described in data. Adding a subject should mean adding data plus a thin page, not copying a page.
+- **One shared engine** (planned under `js/`) asks a question, checks the answer, and reports it. Math,
+  language, science and other subjects use it with different content and keyboard layouts.
+- **Record every attempt:** item id, whether it was right, response time, and a timestamp. Keep this
+  in `localStorage` for now (no accounts or backend) behind a small storage module so it can move
+  later.
+- **Adaptive presentation** (spaced repetition, weighting weak items, pacing) works from those records.
+  Keep the scheduling logic separate from rendering so it can be tuned and tested on its own.
+
+## Repo layout
+
+```
+index.html, styles.css                home prompt + shared CRT style
+js/input.js                           prompt engine (NeuralHijackPrompt)
+js/site-map.js                        directories, pages, apps, descriptions, aliases
+js/keyboard.js                        on-screen keyboard (planned)
+math/<topic>/<app>.html               arithmetic drills (addition, multiplication facts)
+language/<lang>/<app>.html            language apps (english/rain.html)
+data/<area>/<app>.html                data explorations (distributions/normal/plot.html)
+content/<subject>/*.json              study/drill content (planned)
+lab/hexwar/                           hex-war testbed, self-contained (planned)
+examples/                             experiments and references; public on the live site, not linked
+CNAME                                 custom domain for GitHub Pages, MUST NOT be edited or deleted
+favicon.svg, cursor.*                 site icons and the CRT mouse cursor
+```
+
+`js/site-map.js`, `language/` and `data/` come in from `feature/first-data-plot`. New apps follow the
+`new-app` skill (`.claude/skills/new-app/SKILL.md`), which registers them in the site map.
+
+**lab/hexwar/**: a self-contained static copy of the hex-war game, with relative paths, launched
+with `run lab/hexwar`. No `<iframe>`, and no build step in this repo. Record which source commit it
+came from in `lab/hexwar/SOURCE.md`. The game keeps the site's look and blocks browser defaults the
+same way, but owns its own UI like any headless app.
+
+## Design language
+
+| Role | Value |
+|---|---|
+| background | `rgb(33, 40, 37)` + radial `#glare` |
+| text / key face | `rgb(147, 209, 182)` with `text-shadow: 0 0 4px rgb(114, 243, 187)` |
+| correct | `rgb(112, 120, 212)` (`.correct`) |
+| wrong | `rgb(212, 112, 112)` (`.wrong`) |
+| font | Share Tech Mono (Google Fonts), monospace fallback |
+| overlays | `#interlaced` scanlines (z-index 10, `pointer-events: none`) and `#glare` (z-index -1) |
+
+Reuse these values and the existing classes in `styles.css`; don't bring in new palettes, fonts or UI
+kits. Visualizations use transparent backgrounds so the CRT glow shows through. Use responsive CSS
+(orientation and aspect-ratio queries) so every page works from a phone to a desktop.
+
+## Workflow and deployment
+
+GitHub Pages publishes `main` to <https://www.neuralhijack.net>. Every push to `main` goes live.
+
+1. Branch from an up-to-date `main`: `feature/<topic>`, `fix/<topic>`, `docs/<topic>`,
+   `experiment/<topic>`. One topic per branch.
+2. Make small, focused commits with imperative messages ("add numpad layout", not "save all changes").
+3. Test locally (the `preview` skill), including at a phone-sized width and on a real phone when
+   input or layout changed.
+4. Push the branch and open a PR into `main`. Describe what changed and how it was tested.
+5. Merge only after review; delete the branch afterwards. Agents never merge or push to `main`.
+
+Don't commit: secrets, `node_modules/`, build output, large binaries, or editor/OS files. Don't add a
+doc file per change; update this file or the README when a lasting convention changes.
+
+## Done checklist
+
+- [ ] Prompt text is only in `#shell` as `.shell-line` rows (or not shown on a headless page); nothing
+      new was added to `document.body` for it.
+- [ ] Physical keys and on-screen keys both go through `NeuralHijackPrompt.input(key)`.
+- [ ] New apps and folders are in `js/site-map.js` with descriptions; `help` matches what they accept.
+- [ ] All links and assets are relative; the page works from a local static server.
+- [ ] Checked at desktop width and at about 375 px wide; touch input works if input changed.
+- [ ] No console errors; the CRT overlays still render and don't block taps.
+- [ ] Work is on a topic branch, not `main`.
