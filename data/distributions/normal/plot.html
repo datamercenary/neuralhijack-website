@@ -8,9 +8,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../../styles.css">
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
   <script src="https://d3js.org/d3.v7.min.js"></script>
   <script src="../../../js/site-map.js"></script>
-  <link rel="icon" href="../../../favicon.svg" type="image/x-icon">
   <style>
     :root {
       --normal-muted: rgba(147, 209, 182, 0.72);
@@ -92,13 +92,12 @@
       font-size: clamp(14px, 2.2vh, 22px);
     }
 
+    /* Docked prompt: sits below the chart (and above the on-screen keyboard on mobile). */
     .normal-prompt {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: baseline;
-      gap: 0.5rem;
-      min-height: 2.5rem;
-      padding: 0.35rem 0.5rem;
+      display: block;
+      width: auto;
+      margin: 0;
+      padding: 0 0.5rem 0.35rem;
       background: transparent;
     }
 
@@ -106,13 +105,8 @@
       flex: 0 0 auto;
     }
 
-    .normal-prompt .shell-line p {
-      margin: 0;
-      white-space: pre-wrap;
-    }
-
-    .normal-prompt .prompt-trailing {
-      white-space: pre-wrap;
+    .normal-prompt .shell-line {
+      margin: 0.35rem 0 0;
     }
 
     @media (max-width: 600px) {
@@ -138,7 +132,7 @@
       <svg id="histogram" role="img" aria-labelledby="distribution-title"></svg>
     </section>
     <div class="normal-command-area">
-      <div id="shell" class="normal-prompt" aria-label="Command prompt"></div>
+      <cell id="shell" class="normal-prompt" aria-label="Command prompt"></cell>
     </div>
   </main>
   <div id="interlaced"></div>
@@ -280,11 +274,10 @@
       siteRoot: '../../../',
       currentDirectory: 'data/distributions/normal',
       exitTarget: 'home',
-      promptSelector: '#shell',
-      promptPrefix: '> ',
+      layout: 'docked',
       historyLimit: 3,
       echoCommands: false,
-      silentErrors: true,
+      keyboard: { layouts: ['full', 'numpad'], default: 'full' },
       commands: {
         mu: { usage: 'mu=<number>', description: 'set the distribution mean' },
         sigma: { usage: 'sigma=<positive number>', description: 'set the standard deviation' },

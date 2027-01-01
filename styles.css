@@ -13,22 +13,40 @@ body {
     font-style: normal;
   }
 
+  /* The prompt root. Rows scroll inside it; js/input.js sets max-height from pageConfig.historyLimit. */
+  #shell {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(114, 243, 187, 0.5) transparent;
+  }
+
+  #shell[hidden] {
+    display: none;
+  }
+
   .shell-line {
     position: relative;
-  }  
+    margin: 12px 12px 0px 12px;
+  }
 
   .shell-line p {
-    margin: 12px 12px 0px 12px;
+    margin: 0;
+    line-height: 1.25;
     font-family: "Share Tech Mono", monospace;
     font-weight: 400;
     font-style: normal;
-    white-space: pre-wrap;
+    white-space: break-spaces;
+    overflow-wrap: anywhere;
   }
 
-  .cursor-line {
+  /* Cursor overlay: same box as the text line, so the invisible spacers wrap exactly like the text. */
+  .shell-line .cursor-line {
     position: absolute;
-    top: -12px;
-    left: 0px;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
   }
 
   .hide {
@@ -39,6 +57,7 @@ body {
     font-family: "Share Tech Mono", monospace;
     font-weight: 400;
     font-style: normal;
+    font-size: clamp(1.5rem, 7vw, 3rem); /* 3rem (the old 2em) on desktop, shrinks on phones */
   }
 
   h2 {
@@ -65,6 +84,8 @@ body {
     margin: auto;
     margin-top: 2vh;
     display: table;
+    max-width: 95vw;
+    white-space: pre-wrap;
   }
 
   view {
@@ -113,7 +134,7 @@ body {
     margin: auto;
     margin-top: 1vh;
     width: 90%;
-    display: table;
+    display: block;
   }
 
   #numpad {
@@ -238,53 +259,6 @@ body {
     animation: lines 0.066666666s linear infinite;
   }
 
-  .nh-screen-overlay {
-    position: fixed;
-    inset: 0;
-    z-index: 5;
-    display: flex;
-    justify-content: center;
-    align-items: stretch;
-    box-sizing: border-box;
-    padding: clamp(1rem, 4vh, 3rem) clamp(1rem, 5vw, 4rem);
-    background: rgba(20, 28, 24, 0.96);
-    border: none;
-  }
-
-  .nh-screen-panel {
-    display: flex;
-    flex-direction: column;
-    width: min(100%, 72rem);
-    max-height: 100%;
-    min-height: 0;
-    border: none;
-    box-shadow: none;
-    background: transparent;
-  }
-
-  .nh-screen-content {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow: auto;
-    overscroll-behavior: contain;
-    margin: 0;
-    padding: 0.25rem 0.5rem 1rem 0;
-    display: block;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font: inherit;
-    text-shadow: inherit;
-    scrollbar-color: rgb(114, 243, 187) transparent;
-  }
-
-  .nh-screen-content:focus-visible,
-  .nh-screen-content:focus {
-    outline: none !important;
-    box-shadow: none !important;
-    border: none !important;
-    outline-offset: 0 !important;
-  }
-
   @keyframes blink {
     0% {opacity: 0}
     30% {opacity: 1}
@@ -294,4 +268,7 @@ body {
 
   .blink {
     animation: blink 0.4s linear infinite;
+  }
+  .dim {
+    opacity: 0.6;
   }

@@ -8,6 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <style>
     :root {
       --rain-bg: rgb(33, 40, 37);
@@ -111,13 +112,28 @@
       transition: opacity 0.02s ease;
     }
 
-    .nh-screen-overlay {
+    /* Game UI (start / pause), not prompt output: this page runs the prompt headless. */
+    .rain-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 5;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+      white-space: pre-line;
+      font-size: 1.5rem;
       background: radial-gradient(
         circle at center,
         rgba(49, 55, 53, 0.58) 0%,
         rgba(11, 32, 24, 0.82) 70%,
         rgba(11, 32, 24, 0.92) 100%
       );
+    }
+
+    .rain-screen[hidden] {
+      display: none;
     }
 
     @media (max-width: 600px) {
@@ -148,11 +164,12 @@
     <div id="rain-play" class="rain-play" aria-label="Alphabet rain game area">
       <div id="rain-layer" class="rain-layer" aria-hidden="true"></div>
     </div>
+    <div id="rain-screen" class="rain-screen" hidden></div>
   </div>
 
   <div id="interlaced"></div>
   <div id="glare"></div>
-  <div id="shell" aria-label="Prompt" style="position:absolute;left:-9999px;top:0;opacity:0;pointer-events:none;overflow:hidden;"></div>
+  <cell id="shell"></cell>
 
   <script src="../../js/site-map.js"></script>
   <script>
@@ -162,6 +179,7 @@
     const correctEl = document.getElementById('correct');
     const wrongEl = document.getElementById('wrong');
     const missesEl = document.getElementById('misses');
+    const screenEl = document.getElementById('rain-screen');
 
     const BASE_FALL_SPEED = 60;
     const MAX_FALL_SPEED_MULTIPLIER = 5;
@@ -218,18 +236,17 @@
       state.fallSpeed = outputs.speed;
     }
 
-    function openStartScreen() {
-      if (window.NeuralHijackPrompt && typeof window.NeuralHijackPrompt.showScreen === 'function') {
-        window.NeuralHijackPrompt.showScreen({
-          content: '\n\n\nPress any lowercase letter or Space to begin.\n\nEsc pauses the game; press Esc again to return home.'
-        });
-      }
+    function showGameScreen(text) {
+      screenEl.textContent = text;
+      screenEl.hidden = false;
     }
 
-    function closePauseScreen() {
-      if (window.NeuralHijackPrompt && typeof window.NeuralHijackPrompt.closeScreen === 'function') {
-        window.NeuralHijackPrompt.closeScreen();
-      }
+    function hideGameScreen() {
+      screenEl.hidden = true;
+    }
+
+    function openStartScreen() {
+      showGameScreen('Press any lowercase letter or Space to begin.\n\nEsc pauses the game; press Esc again to return home.');
     }
 
     function startGame() {
@@ -238,20 +255,13 @@
       state.paused = false;
       state.lastFrame = 0;
       state.nextSpawnAt = performance.now() + 1000 / state.spawnFrequency;
-      closePauseScreen();
-      if (window.NeuralHijackPrompt && typeof window.NeuralHijackPrompt.closeScreen === 'function') {
-        window.NeuralHijackPrompt.closeScreen();
-      }
+      hideGameScreen();
     }
 
     function pauseGame() {
       state.running = false;
       state.paused = true;
-      if (window.NeuralHijackPrompt && typeof window.NeuralHijackPrompt.showScreen === 'function') {
-        window.NeuralHijackPrompt.showScreen({
-          content: '\n\n\nPaused.\n\nPress any lowercase letter or Space to resume.\nPress Esc again to return home.'
-        });
-      }
+      showGameScreen('Paused.\n\nPress any lowercase letter or Space to resume.\nPress Esc again to return home.');
     }
 
     function resumeGame() {
@@ -259,11 +269,11 @@
       state.paused = false;
       state.lastFrame = 0;
       state.nextSpawnAt = performance.now() + 1000 / state.spawnFrequency;
-      closePauseScreen();
+      hideGameScreen();
     }
 
     function exitGame() {
-      window.location.assign(new URL('../../index.html', document.baseURI).href);
+      window.location.assign(new URL(window.siteMap.pages.home.href, new URL(window.pageConfig.siteRoot, document.baseURI)).href);
     }
 
     function spawnLetter() {
@@ -352,13 +362,14 @@
     }
 
     window.pageConfig = {
-      pageId: 'alphabetRain',
+      pageId: 'englishRain',
       title: 'Alphabet Rain',
       about: 'Type lowercase letters to clear the falling stream.',
       siteRoot: '../../',
       exitTarget: 'home',
-      currentDirectory: 'root',
-      promptSelector: '#shell',
+      currentDirectory: 'language/english',
+      layout: 'headless',
+      keyboard: { layouts: ['letters'], default: 'letters' },
       promptPrefix: '> ',
       echoCommands: false,
       silentErrors: true,
@@ -394,43 +405,6 @@
             return true;
           }
           handleTypedLetter(normalized);
-          return true;
-        }
-        return false;
-      },
-      onScreenKey({ key, closeScreen: closeOverlay }) {
-        if (key === 'escape') {
-          exitGame();
-          return true;
-        }
-        if (key === ' ' || key === 'space') {
-          if (!state.started) {
-            startGame();
-            closeOverlay();
-            return true;
-          }
-          if (state.paused) {
-            resumeGame();
-            closeOverlay();
-            return true;
-          }
-          closeOverlay();
-          return true;
-        }
-        if (/^[a-z]$/.test(key)) {
-          if (!state.started) {
-            startGame();
-            handleTypedLetter(key);
-            closeOverlay();
-            return true;
-          }
-          if (state.paused) {
-            resumeGame();
-            closeOverlay();
-            return true;
-          }
-          handleTypedLetter(key);
-          closeOverlay();
           return true;
         }
         return false;

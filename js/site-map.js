@@ -1,102 +1,96 @@
-/* Shared, site-relative navigation registry. App hrefs resolve from each page's configured siteRoot. */
+/*
+ * The site's filesystem: folders, apps and pages for the prompt's ls / cd / run / help.
+ * Every href is relative to the site root (no leading slash); pages resolve them from their
+ * pageConfig.siteRoot. An app's path is <parent folder>/<name> and is what `run` accepts.
+ */
 window.siteMap = {
   homePage: 'home',
   pages: {
-    home: {
-      href: 'index.html',
-      title: 'NeuralHijack home'
-    },
-    additionFacts: {
-      href: 'math/addition/facts.html',
-      title: 'Addition facts'
-    },
-    multiplicationFacts: {
-      href: 'math/multiplication/facts.html',
-      title: 'Multiplication facts'
-    },
-    normalPlot: {
-      href: 'data/distributions/normal/plot.html',
-      title: 'Normal distribution plot'
-    },
-    englishRain: {
-      href: 'language/english/rain.html',
-      title: 'Alphabet Rain'
-    }
+    home: { href: 'index.html', title: 'NeuralHijack home' },
+    additionFacts: { href: 'math/addition/facts.html', title: 'Addition facts' },
+    multiplicationFacts: { href: 'math/multiplication/facts.html', title: 'Multiplication facts' },
+    normalPlot: { href: 'data/distributions/normal/plot.html', title: 'Normal distribution plot' },
+    englishRain: { href: 'language/english/rain.html', title: 'Alphabet rain' }
   },
   directories: {
     root: {
       parent: null,
-      children: ['math', 'data', 'language']
+      description: 'the top of the site',
+      children: ['math', 'language', 'data']
     },
     math: {
       parent: 'root',
+      description: 'arithmetic practice and drills',
       children: ['math/addition', 'math/multiplication']
-    },
-    language: {
-      parent: 'root',
-      children: ['language/english']
-    },
-    'language/english': {
-      parent: 'language',
-      children: []
     },
     'math/addition': {
       parent: 'math',
+      description: 'addition facts from 0 + 0 to 12 + 12',
       children: []
     },
     'math/multiplication': {
       parent: 'math',
+      description: 'multiplication facts from 0 × 0 to 12 × 12',
+      children: []
+    },
+    language: {
+      parent: 'root',
+      description: 'language study and typing games',
+      children: ['language/english']
+    },
+    'language/english': {
+      parent: 'language',
+      description: 'english letters and words',
       children: []
     },
     data: {
       parent: 'root',
+      description: 'data and statistics explorations',
       children: ['data/distributions']
     },
     'data/distributions': {
       parent: 'data',
+      description: 'probability distributions',
       children: ['data/distributions/normal']
     },
     'data/distributions/normal': {
       parent: 'data/distributions',
+      description: 'the normal (gaussian) distribution',
       children: []
     }
   },
   apps: {
     additionFacts: {
-      path: 'math/addition',
+      path: 'math/addition/facts',
       parent: 'math/addition',
       pageId: 'additionFacts',
       href: 'math/addition/facts.html',
-      args: ['--facts'],
       aliases: ['addition'],
-      description: 'practice addition facts'
+      description: 'timed addition facts drill'
     },
     multiplicationFacts: {
-      path: 'math/multiplication',
+      path: 'math/multiplication/facts',
       parent: 'math/multiplication',
       pageId: 'multiplicationFacts',
       href: 'math/multiplication/facts.html',
-      args: ['--facts'],
       aliases: ['multiplication'],
-      description: 'practice multiplication facts'
+      description: 'timed multiplication facts drill'
     },
     normalPlot: {
-      path: 'data/distributions/normal',
+      path: 'data/distributions/normal/plot',
       parent: 'data/distributions/normal',
       pageId: 'normalPlot',
       href: 'data/distributions/normal/plot.html',
-      args: ['--plot'],
       aliases: ['normal'],
-      description: 'explore a normal-distribution histogram'
+      description: 'sample a normal distribution and plot a histogram'
     },
     englishRain: {
-      path: 'language/english',
+      path: 'language/english/rain',
       parent: 'language/english',
       pageId: 'englishRain',
       href: 'language/english/rain.html',
-      args: ['--rain'],
-      aliases: ['rain', 'english'],
-      description: 'play the alphabet rain typing game'
+      aliases: ['rain'],
+      description: 'type the falling letters before they land'
     }
   }
 };
