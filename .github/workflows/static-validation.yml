@@ -27,3 +27,12 @@ jobs:
             echo 'Site-relative navigation must not start with /'
             exit 1
           fi
+          if grep -R -n -E '(src|href)="/[^/]' --include='*.html' .; then
+            echo 'Asset paths must be relative (no leading /)'
+            exit 1
+          fi
+
+      - name: Check JavaScript syntax
+        shell: bash
+        run: |
+          for f in js/*.js math/*.js; do node --check "$f"; done
