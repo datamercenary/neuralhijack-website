@@ -14,6 +14,7 @@ ls                    what's in the current folder
 cd math/addition      move around (.., /, relative paths); pwd shows where you are
 run facts             launch an app (or run math/addition/facts from anywhere)
 fullscreen            toggle fullscreen
+keyboard              show/hide the on-screen keyboard (keyboard numpad, keyboard off, …)
 clear                 clear the screen
 exit / Escape         leave the current page
 ```
@@ -33,8 +34,8 @@ Short aliases also work: `addition`, `multiplication`, `normal`, `rain`.
 
 - No build step and no dependencies to install. Each page is a static HTML file.
 - `js/input.js` is the shared prompt (`NeuralHijackPrompt`). Pages configure it with
-  `window.pageConfig`. Physical keys and the (upcoming) on-screen keyboard both feed
-  `NeuralHijackPrompt.input(key)`.
+  `window.pageConfig`. Physical keys and the on-screen keyboard (`js/keyboard.js`, shown
+  automatically on phones and tablets) both feed `NeuralHijackPrompt.input(key)`.
 - `js/site-map.js` describes the folders and apps that `ls`, `cd`, `run` and `help` use.
 - `styles.css` holds the CRT look: seafoam on dark green, scanlines and glare.
 
@@ -47,6 +48,24 @@ python -m http.server 8000
 ```
 
 Then open <http://localhost:8000/>. Pages need HTTP, not `file://`.
+
+### Testing on a phone or tablet
+
+Serve on all network interfaces, then open the computer's LAN address from a device on the same Wi-Fi:
+
+```sh
+python -m http.server 8000 --bind 0.0.0.0
+```
+
+1. Find the computer's address: `ipconfig` on Windows (the Wi-Fi adapter's IPv4 address, e.g.
+   `192.168.1.50`), `ipconfig getifaddr en0` on macOS, `hostname -I` on Linux.
+2. On the phone, open `http://<that address>:8000/`.
+3. Windows: if the page never loads, set the Wi-Fi network to **Private** (Settings → Network &
+   internet → Wi-Fi → your network → Network profile type), and allow Python through Windows Firewall
+   on private networks when asked. Public networks block incoming connections.
+
+Changes show up on the next reload. Stop the server with Ctrl+C. It's only reachable on your local
+network while it runs.
 
 ## Contributing
 

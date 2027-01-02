@@ -21,7 +21,9 @@ Run it in the background and stop it by its process/task id when you're done.
 
 - Desktop: <http://localhost:8000/>
 - Phone on the same Wi-Fi: `http://<computer LAN IP>:8000/` (`ipconfig` on Windows, `ip addr` / `ifconfig` elsewhere).
+  On Windows the Wi-Fi profile must be **Private** (a Public profile blocks incoming connections), and
   Windows Firewall may ask to allow Python the first time.
+- Desktop: the `keyboard` command shows the on-screen keyboard for testing (`keyboard numpad`, `keyboard off`).
 
 ## Check
 
