@@ -38,7 +38,9 @@ Every path is relative.
       siteRoot: '../../',
       currentDirectory: 'math/subtraction',
       exitTarget: 'home',
-      historyLimit: 6,
+      layout: 'standard',          // or 'docked' / 'headless'
+      historyLimit: 6,             // visible rows; older rows scroll inside #shell
+      // inputFilter: /^[0-9]$/,   // allowed characters
       keyboard: { layouts: ['numpad'], default: 'numpad' },
       commands: { /* name: { usage, description, run } */ },
       // onCommand(text, ctx) { ... }   for a page's own grammar
@@ -52,14 +54,16 @@ Every path is relative.
 ```
 
 A headless page still contains `#shell`, just hidden. Questions, feedback, scores and errors are
-`.shell-line` rows in `#shell`; use `.correct` / `.wrong` when that helps. Don't add a `keydown`
+`.shell-line` rows in `#shell`, written with `NeuralHijackPrompt.print()` / `setPrompt()` or returned
+from `onCommand`; use `.correct` / `.wrong` when that helps. `math/facts.js` is a worked example. Don't add a `keydown`
 listener; use `pageConfig` hooks.
 
 ## 3. Register it
 
-Add the app to `js/site-map.js`: `path`, `parent`, `href` (relative, no leading `/`), `args` (e.g.
-`['--facts']`), `aliases`, and a one-line `description`. Add any new directories with their
-`description` too. Then check that `ls`, `cd`, `help <name>` and `run <path> <arg>` all find it from the
+Add the app to `js/site-map.js`: `path` (`<parent>/<name>`, e.g. `math/subtraction/facts`),
+`parent`, `pageId`, `href` (relative, no leading `/`), `aliases`, and a one-line `description`. Add a
+`pages` entry with the same id, and any new directories with their `description` (listed in their
+parent's `children`). Then check that `ls`, `cd`, `help <name>` and `run <path>` all find it from the
 home prompt.
 
 ## 4. Testbed projects (e.g. lab/hexwar/)

@@ -13,22 +13,40 @@ body {
     font-style: normal;
   }
 
+  /* The prompt root. Rows scroll inside it; js/input.js sets max-height from pageConfig.historyLimit. */
+  #shell {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(114, 243, 187, 0.5) transparent;
+  }
+
+  #shell[hidden] {
+    display: none;
+  }
+
   .shell-line {
     position: relative;
-  }  
+    margin: 12px 12px 0px 12px;
+  }
 
   .shell-line p {
-    margin: 12px 12px 0px 12px;
+    margin: 0;
+    line-height: 1.25;
     font-family: "Share Tech Mono", monospace;
     font-weight: 400;
     font-style: normal;
-    white-space: pre-wrap;
+    white-space: break-spaces;
+    overflow-wrap: anywhere;
   }
 
-  .cursor-line {
+  /* Cursor overlay: same box as the text line, so the invisible spacers wrap exactly like the text. */
+  .shell-line .cursor-line {
     position: absolute;
-    top: -12px;
-    left: 0px;
+    top: 0;
+    left: 0;
+    right: 0;
+    pointer-events: none;
   }
 
   .hide {
@@ -39,6 +57,7 @@ body {
     font-family: "Share Tech Mono", monospace;
     font-weight: 400;
     font-style: normal;
+    font-size: clamp(1.5rem, 7vw, 3rem); /* 3rem (the old 2em) on desktop, shrinks on phones */
   }
 
   h2 {
@@ -65,6 +84,8 @@ body {
     margin: auto;
     margin-top: 2vh;
     display: table;
+    max-width: 95vw;
+    white-space: pre-wrap;
   }
 
   view {
@@ -113,7 +134,7 @@ body {
     margin: auto;
     margin-top: 1vh;
     width: 90%;
-    display: table;
+    display: block;
   }
 
   #numpad {
@@ -126,11 +147,46 @@ body {
     z-index: 1000;        /* sits on top of page */
   }
 
+  /* Overlay at bottom center */
+#interface {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  width: 600px;
+  height: 240px;
+
+  display: flex;
+  flex-direction: column;
+
+  background: none;
+  /*border: 2px solid black; */
+  visibility: collapse;
+}
+
+/* Each row auto-splits height */
+#interface .channel {
+  flex: 1; /* equal vertical partition */
+
+  display: flex; /* enables horizontal split */
+  margin-bottom: 8px;
+}
+
+/* Buttons auto-split width */
+#interface .channel .btn {
+  flex: 1;
+  /*background: #ccc;
+  border: 1px solid #888;*/
+  border-radius: 6px;
+  text-align: center;
+}
+
   .button {
       position: absolute;   /* allows manual x/y placement */
       width: 50px;
       height: 50px;
-      background: #ccc;
+      background: none;
       border: 1px solid #888;
       border-radius: 6px;
       text-align: center;
@@ -212,4 +268,7 @@ body {
 
   .blink {
     animation: blink 0.4s linear infinite;
+  }
+  .dim {
+    opacity: 0.6;
   }

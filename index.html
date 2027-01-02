@@ -1,24 +1,39 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>root</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
-<link rel="icon" href="favicon.svg" type="image/x-icon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
 </head>
 <body>
   <pre>
     <h1>No connections configured...</h1>
   </pre>
-  <cell id="shell">
-  </cell>
+  <cell id="shell"></cell>
 
-  <div id="interlaced"></div>  
+  <div id="interlaced"></div>
   <div id="glare"></div>
-</body>
-<script src="./js/input.js"></script>
 
+  <script src="js/site-map.js"></script>
+  <script>
+    window.pageConfig = {
+      pageId: 'home',
+      title: 'NeuralHijack home',
+      about: 'NeuralHijack: learning tools, games and experiments. Type ls to look around.',
+      siteRoot: './',
+      currentDirectory: 'root',
+      exitTarget: 'home',
+      layout: 'standard',
+      historyLimit: 6,
+      keyboard: { layouts: ['full', 'letters', 'numpad'], default: 'full' },
+      commands: {}
+    };
+  </script>
+  <script src="js/input.js"></script>
+</body>
 </html>

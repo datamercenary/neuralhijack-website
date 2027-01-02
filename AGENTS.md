@@ -99,25 +99,33 @@ place for it.
 ### Commands and the site map
 
 - `js/site-map.js` is the one registry of directories, pages and apps. Every directory and app has a
-  `description`, which is what `help` and `ls` display.
+  `description`, which is what `help` and `ls` display. An app is a file-like entry in its folder:
+  `path` is `<parent>/<name>` (e.g. `math/addition/facts`), matching its HTML file.
 - Built-ins (shared by every page, handled in `js/input.js`):
   - `help [name]`: commands available here; with a name, describes that folder, app or command.
   - `about`: the current page.
   - `ls [path]`: the folders and apps at a location.
-  - `cd <path>`: move around (`..`, `/`, relative and absolute paths).
-  - `run <path> [--arg]`: launch a registered app, e.g. `run math/multiplication --facts`.
+  - `cd <path>`: move around (`..`, `/`, relative and absolute paths). `pwd` shows where you are.
+  - `run <app>`: launch a registered app by path (`run math/addition/facts`, or `run facts` inside
+    `math/addition`) or alias. Paths resolve from the current folder first, then from the root.
   - `exit` or `Escape`: go to the page's exit target.
   - `clear` / `cls`: empty `#shell`.
   - `fullscreen`: toggle the browser's fullscreen mode (desktop and laptop).
 - Short aliases (`addition`, `rain`, …) are fine as long as they're listed in the site map.
 - Pages configure the prompt with `window.pageConfig` before loading `js/input.js`: `pageId`,
-  `siteRoot` (relative, e.g. `'../../'`), `currentDirectory`, `exitTarget`, `promptPrefix`,
-  `historyLimit`, `echoCommands`, `silentErrors`, `keyboard` (see below), `commands` (help text plus
-  optional `run` handlers), `onCommand(text, ctx)` for a page's own grammar (`mu=2`), and
-  `onKey(key)` for headless apps.
+  `siteRoot` (relative, e.g. `'../../'`), `currentDirectory`, `exitTarget`, `layout`
+  (`standard` | `docked` | `headless`), `promptPrefix`, `historyLimit` (visible rows; older rows
+  scroll), `echoCommands`, `silentErrors`, `inputFilter` (RegExp or function for allowed characters),
+  `keyboard` (see below), `commands` (help text plus optional `run` handlers),
+  `onCommand(text, ctx)` for a page's own grammar (`mu=2`), and `onKey(key)` for headless apps.
+- Pages talk to the prompt only through `NeuralHijackPrompt`: `print(text, className)` writes rows
+  above the active line, `setPrompt(prefix, { typeMs })` puts a question in the active line's prefix,
+  `getText()` / `setText()` read and replace the buffer, `clear()`, and `input(key)`. The `ctx`
+  passed to `onCommand` has the same helpers plus `row` (the echoed line, e.g. to mark it `.correct`)
+  and `exit()`.
 - Keep `help` text in sync with the commands a page actually accepts.
-- Share behaviour through `js/`; don't copy the prompt into pages. (The math pages on `main` still
-  have inline copies. Replace them, don't add more.)
+- Share behaviour through `js/`; don't copy the prompt into pages. The math drills share
+  `math/facts.js`, a stepping stone toward the study engine below.
 
 ### Keyboard handling
 
@@ -168,6 +176,7 @@ js/input.js                           prompt engine (NeuralHijackPrompt)
 js/site-map.js                        directories, pages, apps, descriptions, aliases
 js/keyboard.js                        on-screen keyboard (planned)
 math/<topic>/<app>.html               arithmetic drills (addition, multiplication facts)
+math/facts.js                         shared timed-facts drill used by the math pages
 language/<lang>/<app>.html            language apps (english/rain.html)
 data/<area>/<app>.html                data explorations (distributions/normal/plot.html)
 content/<subject>/*.json              study/drill content (planned)
@@ -177,8 +186,7 @@ CNAME                                 custom domain for GitHub Pages, MUST NOT b
 favicon.svg, cursor.*                 site icons and the CRT mouse cursor
 ```
 
-`js/site-map.js`, `language/` and `data/` come in from `feature/first-data-plot`. New apps follow the
-`new-app` skill (`.claude/skills/new-app/SKILL.md`), which registers them in the site map.
+New apps follow the `new-app` skill (`.claude/skills/new-app/SKILL.md`), which registers them in the site map.
 
 **lab/hexwar/**: a self-contained static copy of the hex-war game, with relative paths, launched
 with `run lab/hexwar`. No `<iframe>`, and no build step in this repo. Record which source commit it
