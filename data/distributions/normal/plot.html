@@ -35,10 +35,9 @@
       display: flex;
       flex-direction: column;
       gap: 1rem;
-      height: 100vh;
-      height: 100dvh;
-      min-height: 100vh;
-      min-height: 100dvh;
+      /* Leave room for the on-screen keyboard (--keyboard-height from js/keyboard.js). */
+      height: calc(100vh - var(--keyboard-height, 0px));
+      height: calc(100dvh - var(--keyboard-height, 0px));
       padding: clamp(1rem, 3vw, 2.5rem) clamp(0.75rem, 4vw, 4rem);
     }
 
@@ -290,6 +289,7 @@
       }
     };
   </script>
+  <script src="../../../js/keyboard.js"></script>
   <script src="../../../js/input.js"></script>
 </body>
 </html>

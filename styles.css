@@ -2,7 +2,7 @@ body {
     background: rgb(33, 40, 37);
     color: rgb(147, 209, 182);
     text-shadow: 0 0 4px rgb(114, 243, 187);
-    font-size: 1.5rem;
+    font-size: clamp(1rem, 4.2vw, 1.5rem); /* 1.5rem on laptops and tablets, about 1rem on phones */
     font-family: "Share Tech Mono", monospace;
     cursor: url('cursor.png'),auto;
   }
@@ -39,6 +39,37 @@ body {
     font-style: normal;
     white-space: break-spaces;
     overflow-wrap: anywhere;
+  }
+
+  /* Two-column output (help, ls): side by side, description wraps under its own column. */
+  .shell-line p.cols {
+    padding-left: 18ch;
+    text-indent: -18ch;
+  }
+
+  .cols .col-key {
+    display: inline-block;
+    min-width: 18ch;
+    text-indent: 0;
+    vertical-align: top;
+  }
+
+  /* Phones: stack the columns, description indented under its command. */
+  @media (max-width: 600px) {
+    .shell-line p.cols {
+      padding-left: 0;
+      text-indent: 0;
+    }
+
+    .cols .col-key,
+    .cols .col-desc {
+      display: block;
+    }
+
+    .cols .col-desc {
+      padding-left: 2ch;
+      opacity: 0.8;
+    }
   }
 
   /* Cursor overlay: same box as the text line, so the invisible spacers wrap exactly like the text. */
@@ -139,98 +170,123 @@ body {
     display: block;
   }
 
-  #numpad {
-    position: fixed;      /* sticks to viewport */
-    bottom: 0;            /* aligned at bottom */
+  /*
+   * On-screen keyboard (js/keyboard.js). CRT rule: lit pixels at full brightness, unlit pixels
+   * show the monitor's glow. Each key is an SVG: the face is filled with the exact seafoam, the
+   * legend is cut out of it with a mask (truly transparent, so the background shows through), and a
+   * faint glow copy of the legend sits in the hole. No blend modes. Sits under the scanlines
+   * (#interlaced, z-index 10) so they run across the keys.
+   * Tune the look with the variables below.
+   */
+  #keyboard {
+    --kb-face: rgb(147, 209, 182);
+    --kb-legend-size: clamp(1.35rem, 6.2vw, 1.9rem);
+    --kb-special-size: clamp(1rem, 4.4vw, 1.35rem);
+    --kb-legend-weight: 0.9px;              /* stroke added to the cut-out: faux bold */
+    --kb-off-glow: rgba(114, 243, 187, 0.22); /* what an unlit pixel inside a key shows */
+    position: fixed;
     left: 0;
-    width: 100%;          /* full width */
-    height: 30%;        /* adjust as needed */
-    background: #2f2f2f;     /* visual background */
-    z-index: 1000;        /* sits on top of page */
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    box-sizing: border-box;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  /* Overlay at bottom center */
-#interface {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-
-  width: 600px;
-  height: 240px;
-
-  display: flex;
-  flex-direction: column;
-
-  background: none;
-  /*border: 2px solid black; */
-  visibility: collapse;
-}
-
-/* Each row auto-splits height */
-#interface .channel {
-  flex: 1; /* equal vertical partition */
-
-  display: flex; /* enables horizontal split */
-  margin-bottom: 8px;
-}
-
-/* Buttons auto-split width */
-#interface .channel .btn {
-  flex: 1;
-  /*background: #ccc;
-  border: 1px solid #888;*/
-  border-radius: 6px;
-  text-align: center;
-}
-
-  .button {
-      position: absolute;   /* allows manual x/y placement */
-      width: 50px;
-      height: 50px;
-      background: none;
-      border: 1px solid #888;
-      border-radius: 6px;
-      text-align: center;
-      line-height: 50px;
+  #keyboard[hidden] {
+    display: none;
   }
 
-  .keybutton {
-    display: inline-block;
-    color: rgb(33, 40, 37);
-    background: rgb(147, 209, 182);
-    border-radius: 25px;
+  #keyboard[data-layout="numpad"] {
+    max-width: 420px;
   }
 
-  .board {
-      display: flex;
-      flex-direction: column;
-      gap: 8px; /* space between rows */
-      max-width: 300px; /* adjust size as needed */
-      margin: 20px auto;
-    }
+  .kb-row {
+    display: flex;
+    gap: 6px;
+  }
 
-    .line {
-      display: flex;
-      gap: 8px; /* space between keys */
-    }
+  .kb-key,
+  .kb-gap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
 
-    .key {
-      flex: 1; /* make all keys in a row equal width */
-      padding: 15px 0;
-      text-align: center;
-      font-size: 1.2em;
-      color: rgb(33, 40, 37);
-      background: rgb(147, 209, 182);
-      border-radius: 6px;
-      user-select: none;
-      transition: background-color 0.2s;
-    }
+  .kb-key {
+    position: relative;
+    height: clamp(42px, 6.8vh, 56px);
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;                      /* rounds the SVG face */
+    background: transparent;
+    box-shadow: 0 0 6px rgba(114, 243, 187, 0.6);
+    font-family: "Share Tech Mono", monospace;
+    font-size: var(--kb-legend-size);
+    cursor: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-    .key:active {
-      background-color: #ccc;
-    }
+  .kb-key.kb-special {
+    font-size: var(--kb-special-size);
+  }
 
+  .kb-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .kb-face text {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  .kb-face-rect {
+    fill: var(--kb-face);
+  }
+
+  .kb-legend-cut {
+    fill: #000;
+    stroke: #000;
+    stroke-width: var(--kb-legend-weight);
+    stroke-linejoin: round;
+  }
+
+  .kb-legend-glow {
+    fill: var(--kb-off-glow);
+    stroke: var(--kb-off-glow);
+    stroke-width: var(--kb-legend-weight);
+    stroke-linejoin: round;
+  }
+
+  .kb-key.down .kb-face-rect {
+    fill-opacity: 0.5;
+  }
+
+  .kb-key.down {
+    box-shadow: none;
+  }
+
+  .kb-key.kb-on .kb-face-rect {
+    fill: rgb(200, 245, 225);
+  }
+
+  .kb-key.kb-on {
+    box-shadow: 0 0 10px rgb(114, 243, 187);
+  }
 
   #glare {
     position: fixed;

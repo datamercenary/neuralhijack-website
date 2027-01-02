@@ -125,6 +125,7 @@ place for it.
   - `exit` or `Escape`: go to the page's exit target.
   - `clear` / `cls`: empty `#shell`.
   - `fullscreen`: toggle the browser's fullscreen mode (desktop and laptop).
+  - `keyboard [layout|on|off]`: show, hide or switch the on-screen keyboard.
 - Short aliases (`addition`, `rain`, …) are fine as long as they're listed in the site map.
 - Pages configure the prompt with `window.pageConfig` before loading `js/input.js`: `pageId`,
   `siteRoot` (relative, e.g. `'../../'`), `currentDirectory`, `exitTarget`, `layout`
@@ -153,21 +154,34 @@ place for it.
 
 ## On-screen keyboard
 
-- **Layouts:** `letters`, `numpad`, and `full` (letters and numbers).
-- A **toggle key** cycles through the layouts the page allows. The home prompt defaults to `full`.
-  A page restricts its layouts with `pageConfig.keyboard`, e.g.
-  `{ layouts: ['numpad'], default: 'numpad' }` for arithmetic drills; the toggle is hidden when only
-  one layout is allowed.
-- **Shown automatically on touch devices** (`(pointer: coarse)` / `(any-pointer: coarse)`).
-- **Keys are pure CSS/HTML,** no images: a seafoam-green key face with the legend **cut out**, so the
-  CRT background glow shows through the letter. If a true cut-out isn't possible somewhere, fall back
-  to a legend in the background colour `rgb(33, 40, 37)`. The old SVG key art in `keys/` is retired.
-- One shared script (planned: `js/keyboard.js`) renders the layouts. Each key calls
-  `NeuralHijackPrompt.input(key)` and nothing else: the keyboard never reads or writes `#shell`.
-- Mount it as `<div id="keyboard">`. The prompt's window fits above it automatically (see
-  "Viewport"); toggle it with the `hidden` attribute.
-- Use `pointerdown` and `touch-action: manipulation` (no double-tap zoom). Keys are at least ~44 px,
-  `user-select: none`, and the keyboard is fixed to the bottom without covering the active prompt line.
+`js/keyboard.js` (`NeuralHijackKeyboard`), loaded on every page before `js/input.js`.
+
+- **Layouts:** `full` (numbers, letters, `/ . - =`), `letters`, and `numpad` (digits, `. -`). All
+  three have `esc`, backspace (hold to repeat) and enter. `full` and `letters` have one-shot shift.
+- A **toggle key** cycles through the layouts the page allows (its label names the next one:
+  `abc`, `123`, `a1`). The home prompt defaults to `full`. A page restricts its layouts with
+  `pageConfig.keyboard`, e.g. `{ layouts: ['numpad'], default: 'numpad' }` for arithmetic drills; the
+  toggle is hidden when only one layout is allowed.
+- **`esc` is required:** on a phone it is the only way out of a drill or game.
+- **Shown automatically on touch devices** (`(any-pointer: coarse)`). A real hardware keypress hides
+  an auto-shown keyboard (e.g. an iPad with a keyboard case). The prompt's `keyboard [layout|on|off]`
+  command shows, hides or switches it by hand (and that choice sticks). Use it to test on desktop.
+- **CRT rule for keys: lit pixels at full brightness, unlit pixels show the monitor's glow.** Each key
+  is an inline SVG built in `js/keyboard.js`. The face rect is filled with the exact seafoam, and the
+  legend is cut out of it with an SVG `<mask>`, so the hole is truly transparent. A faint glow copy of
+  the legend (`--kb-off-glow`) sits in the hole, like halation around lit pixels. Don't use blend
+  modes: they brighten the lit pixels and fail on phones that give fixed elements their own layer.
+  Don't give `#keyboard` an opaque background. Legend size, faux-bold stroke (`--kb-legend-weight`;
+  Share Tech Mono has one weight) and glow strength are CSS variables on `#keyboard`. Find keys by
+  `data-label`, because their `textContent` holds the legend twice. The old SVG files in `keys/` are
+  no longer used.
+- Each key calls `NeuralHijackPrompt.input(key)` and nothing else: the keyboard never reads or
+  writes `#shell`.
+- It mounts as `<div id="keyboard">`, fixed to the bottom, and sets `--keyboard-height` on `<html>`
+  (`0px` when hidden). The prompt fits above it automatically (see "Viewport"). Full-height pages
+  (plot, rain) subtract `var(--keyboard-height, 0px)` from their height.
+- Keys use `pointerdown` (with `preventDefault`), `touch-action: none`, `user-select: none`, and
+  heights of 40–54 px.
 
 ## Study content and the learning engine
 
@@ -190,7 +204,7 @@ Building toward this; follow it for new study apps.
 index.html, styles.css                home prompt + shared CRT style
 js/input.js                           prompt engine (NeuralHijackPrompt)
 js/site-map.js                        directories, pages, apps, descriptions, aliases
-js/keyboard.js                        on-screen keyboard (planned)
+js/keyboard.js                        on-screen keyboard (NeuralHijackKeyboard)
 math/<topic>/<app>.html               arithmetic drills (addition, multiplication facts)
 math/facts.js                         shared timed-facts drill used by the math pages
 language/<lang>/<app>.html            language apps (english/rain.html)
