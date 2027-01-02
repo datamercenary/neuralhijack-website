@@ -9,8 +9,10 @@
  * Shown automatically on touch devices; a hardware keypress hides it again if it was auto-shown.
  * The prompt's `keyboard` command shows, hides or switches it by hand.
  *
- * Look: seafoam keys with black legends, and the whole keyboard is blended with
- * mix-blend-mode: screen, so the legends are cut out and the CRT glow shows through them.
+ * Look, following the CRT rule "lit pixels at full brightness, unlit pixels show the monitor's
+ * glow": each key is an SVG whose face is filled with the exact seafoam colour, and whose legend
+ * is cut out with a mask so it is truly transparent. A faint glow fills the cut-out, like the
+ * halation around lit pixels, so it reads as glowing glass rather than black.
  * Load it before js/input.js.
  */
 (function (global) {
@@ -86,12 +88,43 @@
     return allowed[(allowed.indexOf(layout) + 1) % allowed.length];
   }
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let maskCount = 0;
+
+  function svg(tag, attributes = {}) {
+    const element = document.createElementNS(SVG_NS, tag);
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    return element;
+  }
+
+  /*
+   * The key face: an SVG filling the button. The face rect is masked so the legend is a hole;
+   * a faint glow copy of the legend sits in the hole (the "unlit pixel" glow).
+   */
+  function keyFace(label) {
+    const id = `nh-kb-mask-${maskCount += 1}`;
+    const face = svg('svg', { class: 'kb-face', 'aria-hidden': 'true', focusable: 'false' });
+    const mask = svg('mask', { id, maskUnits: 'userSpaceOnUse' });
+    mask.appendChild(svg('rect', { width: '100%', height: '100%', fill: '#fff' }));
+    const hole = svg('text', { class: 'kb-legend-cut', x: '50%', y: '50%', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    hole.textContent = label;
+    mask.appendChild(hole);
+    const defs = svg('defs');
+    defs.appendChild(mask);
+    const glow = svg('text', { class: 'kb-legend-glow', x: '50%', y: '50%', 'text-anchor': 'middle', 'dominant-baseline': 'central' });
+    glow.textContent = label;
+    const rect = svg('rect', { class: 'kb-face-rect', width: '100%', height: '100%', mask: `url(#${id})` });
+    face.append(defs, glow, rect);
+    return face;
+  }
+
   function specFor(item) {
     return typeof item === 'string' ? { key: item, label: item } : item;
   }
 
   function render() {
     mount.replaceChildren();
+    maskCount = 0;
     mount.dataset.layout = layout;
     for (const row of LAYOUTS[layout].rows) {
       const rowElement = document.createElement('div');
@@ -111,7 +144,8 @@
           if (spec.action === 'toggle') label = LAYOUTS[nextLayout()].label;
           if (spec.action === 'shift' && shift) element.classList.add('kb-on');
           if (shift && /^[a-z]$/.test(label)) label = label.toUpperCase();
-          element.textContent = label;
+          element.dataset.label = label;
+          element.appendChild(keyFace(label));
           element.setAttribute('aria-label', spec.action === 'toggle' ? `switch to ${nextLayout()} keyboard` : (spec.key === ' ' ? 'space' : spec.key || spec.action));
           element.addEventListener('pointerdown', event => press(event, spec, element));
         }

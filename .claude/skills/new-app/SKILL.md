@@ -48,8 +48,8 @@ Every path is relative.
     };
   </script>
   <script src="../../js/site-map.js"></script>
+  <script src="../../js/keyboard.js"></script>   <!-- on-screen keyboard; before input.js -->
   <script src="../../js/input.js"></script>
-  <!-- <script src="../../js/keyboard.js"></script> once it exists -->
 </body>
 ```
 

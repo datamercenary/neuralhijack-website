@@ -171,11 +171,19 @@ body {
   }
 
   /*
-   * On-screen keyboard (js/keyboard.js). Seafoam keys with black legends; the keyboard is blended
-   * with `screen`, so black becomes see-through and the legends are cut out of the keys, letting
-   * the CRT background and glow show through. Sits under the scanlines (#interlaced, z-index 10).
+   * On-screen keyboard (js/keyboard.js). CRT rule: lit pixels at full brightness, unlit pixels
+   * show the monitor's glow. Each key is an SVG: the face is filled with the exact seafoam, the
+   * legend is cut out of it with a mask (truly transparent, so the background shows through), and a
+   * faint glow copy of the legend sits in the hole. No blend modes. Sits under the scanlines
+   * (#interlaced, z-index 10) so they run across the keys.
+   * Tune the look with the variables below.
    */
   #keyboard {
+    --kb-face: rgb(147, 209, 182);
+    --kb-legend-size: clamp(1.35rem, 6.2vw, 1.9rem);
+    --kb-special-size: clamp(1rem, 4.4vw, 1.35rem);
+    --kb-legend-weight: 0.9px;              /* stroke added to the cut-out: faux bold */
+    --kb-off-glow: rgba(114, 243, 187, 0.22); /* what an unlit pixel inside a key shows */
     position: fixed;
     left: 0;
     right: 0;
@@ -188,7 +196,6 @@ body {
     display: flex;
     flex-direction: column;
     gap: 6px;
-    mix-blend-mode: screen;
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -215,31 +222,69 @@ body {
   }
 
   .kb-key {
-    height: clamp(40px, 6.5vh, 54px);
+    position: relative;
+    height: clamp(42px, 6.8vh, 56px);
     padding: 0;
     border: 0;
     border-radius: 6px;
-    background: rgb(147, 209, 182);
-    color: #000; /* black = cut out under mix-blend-mode: screen */
+    overflow: hidden;                      /* rounds the SVG face */
+    background: transparent;
     box-shadow: 0 0 6px rgba(114, 243, 187, 0.6);
     font-family: "Share Tech Mono", monospace;
-    font-size: clamp(1.05rem, 4.6vw, 1.4rem);
-    text-shadow: none;
+    font-size: var(--kb-legend-size);
     cursor: inherit;
     -webkit-tap-highlight-color: transparent;
   }
 
   .kb-key.kb-special {
-    font-size: clamp(0.9rem, 3.8vw, 1.15rem);
+    font-size: var(--kb-special-size);
+  }
+
+  .kb-face {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .kb-face text {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  .kb-face-rect {
+    fill: var(--kb-face);
+  }
+
+  .kb-legend-cut {
+    fill: #000;
+    stroke: #000;
+    stroke-width: var(--kb-legend-weight);
+    stroke-linejoin: round;
+  }
+
+  .kb-legend-glow {
+    fill: var(--kb-off-glow);
+    stroke: var(--kb-off-glow);
+    stroke-width: var(--kb-legend-weight);
+    stroke-linejoin: round;
+  }
+
+  .kb-key.down .kb-face-rect {
+    fill-opacity: 0.5;
   }
 
   .kb-key.down {
-    background: rgba(147, 209, 182, 0.5);
     box-shadow: none;
   }
 
+  .kb-key.kb-on .kb-face-rect {
+    fill: rgb(200, 245, 225);
+  }
+
   .kb-key.kb-on {
-    background: rgb(200, 245, 225);
     box-shadow: 0 0 10px rgb(114, 243, 187);
   }
 

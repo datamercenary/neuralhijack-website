@@ -166,10 +166,15 @@ place for it.
 - **Shown automatically on touch devices** (`(any-pointer: coarse)`). A real hardware keypress hides
   an auto-shown keyboard (e.g. an iPad with a keyboard case). The prompt's `keyboard [layout|on|off]`
   command shows, hides or switches it by hand (and that choice sticks). Use it to test on desktop.
-- **Cut-out legends, pure CSS:** seafoam keys with black legends, and `#keyboard` is drawn with
-  `mix-blend-mode: screen`. Black becomes see-through under `screen`, so the legends are cut out and
-  the CRT background, glow and scanlines show through. Keep legends `#000` and don't give `#keyboard`
-  an opaque background. The old SVG key art in `keys/` is no longer used.
+- **CRT rule for keys: lit pixels at full brightness, unlit pixels show the monitor's glow.** Each key
+  is an inline SVG built in `js/keyboard.js`. The face rect is filled with the exact seafoam, and the
+  legend is cut out of it with an SVG `<mask>`, so the hole is truly transparent. A faint glow copy of
+  the legend (`--kb-off-glow`) sits in the hole, like halation around lit pixels. Don't use blend
+  modes: they brighten the lit pixels and fail on phones that give fixed elements their own layer.
+  Don't give `#keyboard` an opaque background. Legend size, faux-bold stroke (`--kb-legend-weight`;
+  Share Tech Mono has one weight) and glow strength are CSS variables on `#keyboard`. Find keys by
+  `data-label`, because their `textContent` holds the legend twice. The old SVG files in `keys/` are
+  no longer used.
 - Each key calls `NeuralHijackPrompt.input(key)` and nothing else: the keyboard never reads or
   writes `#shell`.
 - It mounts as `<div id="keyboard">`, fixed to the bottom, and sets `--keyboard-height` on `<html>`
