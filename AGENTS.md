@@ -139,8 +139,8 @@ place for it.
   passed to `onCommand` has the same helpers plus `row` (the echoed line, e.g. to mark it `.correct`)
   and `exit()`.
 - Keep `help` text in sync with the commands a page actually accepts.
-- Share behaviour through `js/`; don't copy the prompt into pages. The math drills share
-  `math/facts.js`, a stepping stone toward the study engine below.
+- Share behaviour through `js/`; don't copy the prompt into pages. Study apps use the study engine
+  (below); the math drills share `math/facts.js` on top of it.
 
 ### Keyboard handling
 
@@ -185,18 +185,28 @@ place for it.
 
 ## Study content and the learning engine
 
-Building toward this; follow it for new study apps.
+`js/study-engine.js` (`NeuralHijackStudy`) is shared by every study app. It has no DOM code: pages
+drive the prompt and their own visuals. The math drills (`math/facts.js`) are the first users.
 
-- **Content is data.** Drill/study items live in JSON files (e.g. `content/<subject>/<set>.json`)
-  that are loaded with `fetch()`. Generated sets like arithmetic facts may be written as a generator
-  described in data. Adding a subject should mean adding data plus a thin page, not copying a page.
-- **One shared engine** (planned under `js/`) asks a question, checks the answer, and reports it. Math,
-  language, science and other subjects use it with different content and keyboard layouts.
-- **Record every attempt:** item id, whether it was right, response time, and a timestamp. Keep this
-  in `localStorage` for now (no accounts or backend) behind a small storage module so it can move
-  later.
-- **Adaptive presentation** (spaced repetition, weighting weak items, pacing) works from those records.
-  Keep the scheduling logic separate from rendering so it can be tuned and tested on its own.
+- **Content is data.** Sets live in `content/<subject>/<set>.json` and are loaded with
+  `NeuralHijackStudy.loadSet(url)`. A set has an `id` (also its storage key, so don't rename it once
+  people have progress), `title`, `answerType` (`number` or `text`), optional `session` settings
+  (`durationMs`), and either explicit `items` (`{ id, prompt, answers: [...] or answer, data }`) or a
+  `generator` (`{ type: 'arithmetic', op, symbol, min, max }`). Adding a subject means adding data
+  plus a thin page, not copying a page. New generator types go in `GENERATORS` in the engine.
+- **Every attempt is recorded** (`createStore(setId)`): item id, right/wrong, response time and
+  timestamp, plus per-item aggregates (`n`, `right`, `streak`, `lastAt`, `emaMs`). It lives in
+  `localStorage` under `nh.study.v1:<set id>` (last 2,000 attempts), with an in-memory fallback when
+  storage is blocked. Keep storage behind this module so it can move to a backend later.
+- **Scheduling is separate from rendering** (`pickNext`, `weights`, tunable in `TUNING`). Unseen
+  items, low estimated accuracy (with a prior, so one lucky answer isn't mastery), slow answers versus
+  the set's median, and overdue reviews (the interval doubles with each correct answer in a row) all
+  raise an item's weight. The last few items asked are held back.
+- **Sessions** (`createSession({ set, store })`): `next()`, `answer(text, ms)`, `skip()`,
+  `summary()` (score plus up to three missed, not-yet-solid items). Measure `ms` from when the
+  question is fully shown.
+- **Tests:** `node --test tests/` (node's built-in runner, no install). CI runs them and checks every
+  `content/**/*.json` parses. Add tests for new generators and scheduler changes.
 
 ## Repo layout
 
@@ -206,10 +216,12 @@ js/input.js                           prompt engine (NeuralHijackPrompt)
 js/site-map.js                        directories, pages, apps, descriptions, aliases
 js/keyboard.js                        on-screen keyboard (NeuralHijackKeyboard)
 math/<topic>/<app>.html               arithmetic drills (addition, multiplication facts)
-math/facts.js                         shared timed-facts drill used by the math pages
+math/facts.js                         timed facts drill (math pages) on the study engine
+js/study-engine.js                    study engine: content, attempt storage, scheduling (NeuralHijackStudy)
 language/<lang>/<app>.html            language apps (english/rain.html)
 data/<area>/<app>.html                data explorations (distributions/normal/plot.html)
-content/<subject>/*.json              study/drill content (planned)
+content/<subject>/*.json              study/drill content sets (content/math/addition.json, …)
+tests/                                unit tests: node --test tests/
 lab/hexwar/                           hex-war testbed, self-contained (planned)
 examples/                             experiments and references; public on the live site, not linked
 CNAME                                 custom domain for GitHub Pages, MUST NOT be edited or deleted

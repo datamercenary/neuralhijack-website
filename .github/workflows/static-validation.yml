@@ -36,3 +36,11 @@ jobs:
         shell: bash
         run: |
           for f in js/*.js math/*.js; do node --check "$f"; done
+
+      - name: Check study content is valid JSON
+        shell: bash
+        run: |
+          find content -name '*.json' -print0 | xargs -0 -n1 node -e 'JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"))'
+
+      - name: Run unit tests
+        run: node --test tests/

@@ -25,7 +25,7 @@ Short aliases also work: `addition`, `multiplication`, `normal`, `rain`.
 
 | App | Path | Notes |
 |---|---|---|
-| Addition facts | `math/addition/facts` | timed drill, 0–12, lattice shows what you know |
+| Addition facts | `math/addition/facts` | timed drill, 0–12; missed and slow facts come up more, progress is saved in your browser and shown on the lattice |
 | Multiplication facts | `math/multiplication/facts` | same drill, × |
 | Normal distribution | `data/distributions/normal/plot` | D3 histogram; `mu=`, `sigma=`, `bins=`, `samples=`, `reset` |
 | Alphabet rain | `language/english/rain` | type the falling letters |
@@ -37,6 +37,9 @@ Short aliases also work: `addition`, `multiplication`, `normal`, `rain`.
   `window.pageConfig`. Physical keys and the on-screen keyboard (`js/keyboard.js`, shown
   automatically on phones and tablets) both feed `NeuralHijackPrompt.input(key)`.
 - `js/site-map.js` describes the folders and apps that `ls`, `cd`, `run` and `help` use.
+- `js/study-engine.js` runs the study apps: it loads content from `content/` (JSON), records every
+  answer in the browser's `localStorage`, and picks what to ask next. Run its tests with
+  `node --test tests/`.
 - `styles.css` holds the CRT look: seafoam on dark green, scanlines and glare.
 
 Rules and conventions for contributors and coding agents are in [AGENTS.md](AGENTS.md).

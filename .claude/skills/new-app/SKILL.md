@@ -17,7 +17,8 @@ Read `AGENTS.md` first. This skill is the procedure; that file has the rules.
 - **Keyboard layouts:** which of `letters`, `numpad`, `full` the app allows, and which one is the
   default.
 - **Content:** if it's a study/drill app, the content goes in `content/<subject>/<set>.json`, not in the
-  page.
+  page, and the page uses `js/study-engine.js` (`loadSet`, `createStore`, `createSession`) the way
+  `math/facts.js` does. Give the set a stable `id`: it is the key progress is saved under.
 - **siteRoot:** the relative path back to the repo root (`'../../'` for two levels deep).
 
 ## 2. Page skeleton
