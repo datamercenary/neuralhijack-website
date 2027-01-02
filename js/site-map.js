@@ -10,13 +10,14 @@ window.siteMap = {
     additionFacts: { href: 'math/addition/facts.html', title: 'Addition facts' },
     multiplicationFacts: { href: 'math/multiplication/facts.html', title: 'Multiplication facts' },
     normalPlot: { href: 'data/distributions/normal/plot.html', title: 'Normal distribution plot' },
-    englishRain: { href: 'language/english/rain.html', title: 'Alphabet rain' }
+    englishRain: { href: 'language/english/rain.html', title: 'Alphabet rain' },
+    labFire: { href: 'lab/fire/index.html', title: 'Campfire' }
   },
   directories: {
     root: {
       parent: null,
       description: 'the top of the site',
-      children: ['math', 'language', 'data']
+      children: ['math', 'language', 'data', 'lab']
     },
     math: {
       parent: 'root',
@@ -57,6 +58,11 @@ window.siteMap = {
       parent: 'data/distributions',
       description: 'the normal (gaussian) distribution',
       children: []
+    },
+    lab: {
+      parent: 'root',
+      description: 'testbed: experiments and side projects',
+      children: []
     }
   },
   apps: {
@@ -91,6 +97,14 @@ window.siteMap = {
       href: 'language/english/rain.html',
       aliases: ['rain'],
       description: 'type the falling letters before they land'
+    },
+    labFire: {
+      path: 'lab/fire',
+      parent: 'lab',
+      pageId: 'labFire',
+      href: 'lab/fire/index.html',
+      aliases: ['fire', 'campfire', 'yule'],
+      description: 'a retro pixel campfire: toss logs on, or leave it as a yule log'
     }
   }
 };

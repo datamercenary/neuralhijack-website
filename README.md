@@ -19,7 +19,7 @@ clear                 clear the screen
 exit / Escape         leave the current page
 ```
 
-Short aliases also work: `addition`, `multiplication`, `normal`, `rain`.
+Short aliases also work: `addition`, `multiplication`, `normal`, `rain`, `fire`.
 
 ## What's here
 
@@ -29,6 +29,7 @@ Short aliases also work: `addition`, `multiplication`, `normal`, `rain`.
 | Multiplication facts | `math/multiplication/facts` | same drill, × |
 | Normal distribution | `data/distributions/normal/plot` | D3 histogram; `mu=`, `sigma=`, `bins=`, `samples=`, `reset` |
 | Alphabet rain | `language/english/rain` | type the falling letters |
+| Campfire | `lab/fire` | retro pixel fire: drag logs from the pile onto it, or leave it on as a yule log; `b` changes the scene |
 
 ## How it's built
 

@@ -223,6 +223,12 @@ with `run lab/hexwar`. No `<iframe>`, and no build step in this repo. Record whi
 came from in `lab/hexwar/SOURCE.md`. The game keeps the site's look and blocks browser defaults the
 same way, but owns its own UI like any headless app.
 
+**lab/fire/**: a retro pixel campfire (plain SVG, no libraries) with a stone-mantle and a night-sky
+scene, launched with `run lab/fire` or `fire`. Like hexwar it is self-contained: it doesn't load
+the prompt or the on-screen keyboard, handles its own keys (Esc leaves, `b`/`a`/`f`) and pointer
+dragging, and draws everything on a low-resolution logical grid with `shape-rendering: crispEdges`.
+Lab apps that skip the prompt this way still need a visible way out (its `exit` button) for phones.
+
 ## Design language
 
 | Role | Value |
