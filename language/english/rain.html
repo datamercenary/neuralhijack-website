@@ -16,7 +16,6 @@
       --rain-glow: rgb(114, 243, 187);
       --rain-warn: rgb(212, 112, 112);
       --rain-soft: rgba(147, 209, 182, 0.25);
-      --rain-keyboard-offset: 0px;
     }
 
     * {
@@ -79,8 +78,9 @@
     .rain-play {
       position: relative;
       width: 100%;
-      height: calc(100vh - var(--rain-keyboard-offset));
-      height: calc(100dvh - var(--rain-keyboard-offset));
+      /* --keyboard-height is set by js/keyboard.js (0px when the on-screen keyboard is hidden). */
+      height: calc(100vh - var(--keyboard-height, 0px));
+      height: calc(100dvh - var(--keyboard-height, 0px));
       overflow: hidden;
     }
 
@@ -199,7 +199,6 @@
       nextSpawnAt: 0,
       lastFrame: 0,
       spawnFrequency: BASE_SPAWN_FREQUENCY,
-      keyboardOffset: 0,
       letterSize: 34,
       fallSpeed: BASE_FALL_SPEED,
       pixelStep: PIXEL_STEP_PX
@@ -214,17 +213,6 @@
           1 + (MAX_FALL_SPEED_MULTIPLIER - 1) * speedProgress
         )
       };
-    }
-
-    function setKeyboardOffset() {
-      const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-      const touchDevice = navigator.maxTouchPoints > 0;
-      const hasPhysicalKeyboard = !(coarsePointer || touchDevice);
-      state.keyboardOffset = hasPhysicalKeyboard ? 0 : 220;
-      document.documentElement.style.setProperty('--rain-keyboard-offset', `${state.keyboardOffset}px`);
-      gameArea.style.height = `calc(100vh - ${state.keyboardOffset}px)`;
-      gameArea.style.height = `calc(100dvh - ${state.keyboardOffset}px)`;
-      return state.keyboardOffset;
     }
 
     function updateHud() {
@@ -411,11 +399,6 @@
       }
     };
 
-    window.addEventListener('resize', () => {
-      setKeyboardOffset();
-    });
-
-    setKeyboardOffset();
     updateHud();
     window.addEventListener('load', () => {
       if (!state.started && !state.paused) {
@@ -424,6 +407,7 @@
     }, { once: true });
     requestAnimationFrame(tick);
   </script>
+  <script src="../../js/keyboard.js"></script>
   <script src="../../js/input.js"></script>
 </body>
 </html>

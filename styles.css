@@ -170,98 +170,78 @@ body {
     display: block;
   }
 
-  #numpad {
-    position: fixed;      /* sticks to viewport */
-    bottom: 0;            /* aligned at bottom */
+  /*
+   * On-screen keyboard (js/keyboard.js). Seafoam keys with black legends; the keyboard is blended
+   * with `screen`, so black becomes see-through and the legends are cut out of the keys, letting
+   * the CRT background and glow show through. Sits under the scanlines (#interlaced, z-index 10).
+   */
+  #keyboard {
+    position: fixed;
     left: 0;
-    width: 100%;          /* full width */
-    height: 30%;        /* adjust as needed */
-    background: #2f2f2f;     /* visual background */
-    z-index: 1000;        /* sits on top of page */
+    right: 0;
+    bottom: 0;
+    z-index: 8;
+    box-sizing: border-box;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    mix-blend-mode: screen;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  /* Overlay at bottom center */
-#interface {
-  position: fixed;
-  bottom: 20px;
-  left: 50%;
-  transform: translateX(-50%);
-
-  width: 600px;
-  height: 240px;
-
-  display: flex;
-  flex-direction: column;
-
-  background: none;
-  /*border: 2px solid black; */
-  visibility: collapse;
-}
-
-/* Each row auto-splits height */
-#interface .channel {
-  flex: 1; /* equal vertical partition */
-
-  display: flex; /* enables horizontal split */
-  margin-bottom: 8px;
-}
-
-/* Buttons auto-split width */
-#interface .channel .btn {
-  flex: 1;
-  /*background: #ccc;
-  border: 1px solid #888;*/
-  border-radius: 6px;
-  text-align: center;
-}
-
-  .button {
-      position: absolute;   /* allows manual x/y placement */
-      width: 50px;
-      height: 50px;
-      background: none;
-      border: 1px solid #888;
-      border-radius: 6px;
-      text-align: center;
-      line-height: 50px;
+  #keyboard[hidden] {
+    display: none;
   }
 
-  .keybutton {
-    display: inline-block;
-    color: rgb(33, 40, 37);
+  #keyboard[data-layout="numpad"] {
+    max-width: 420px;
+  }
+
+  .kb-row {
+    display: flex;
+    gap: 6px;
+  }
+
+  .kb-key,
+  .kb-gap {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .kb-key {
+    height: clamp(40px, 6.5vh, 54px);
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
     background: rgb(147, 209, 182);
-    border-radius: 25px;
+    color: #000; /* black = cut out under mix-blend-mode: screen */
+    box-shadow: 0 0 6px rgba(114, 243, 187, 0.6);
+    font-family: "Share Tech Mono", monospace;
+    font-size: clamp(1.05rem, 4.6vw, 1.4rem);
+    text-shadow: none;
+    cursor: inherit;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .board {
-      display: flex;
-      flex-direction: column;
-      gap: 8px; /* space between rows */
-      max-width: 300px; /* adjust size as needed */
-      margin: 20px auto;
-    }
+  .kb-key.kb-special {
+    font-size: clamp(0.9rem, 3.8vw, 1.15rem);
+  }
 
-    .line {
-      display: flex;
-      gap: 8px; /* space between keys */
-    }
+  .kb-key.down {
+    background: rgba(147, 209, 182, 0.5);
+    box-shadow: none;
+  }
 
-    .key {
-      flex: 1; /* make all keys in a row equal width */
-      padding: 15px 0;
-      text-align: center;
-      font-size: 1.2em;
-      color: rgb(33, 40, 37);
-      background: rgb(147, 209, 182);
-      border-radius: 6px;
-      user-select: none;
-      transition: background-color 0.2s;
-    }
-
-    .key:active {
-      background-color: #ccc;
-    }
-
+  .kb-key.kb-on {
+    background: rgb(200, 245, 225);
+    box-shadow: 0 0 10px rgb(114, 243, 187);
+  }
 
   #glare {
     position: fixed;

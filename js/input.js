@@ -377,6 +377,7 @@
     pwd: { usage: 'pwd', description: 'show the current folder' },
     run: { usage: 'run <app>', description: 'launch an app, e.g. run math/addition/facts' },
     fullscreen: { usage: 'fullscreen', description: 'toggle fullscreen' },
+    keyboard: { usage: 'keyboard [layout]', description: 'show/hide the on-screen keyboard, or pick a layout' },
     clear: { usage: 'clear', description: 'clear the screen (also: cls)' },
     exit: { usage: 'exit', description: 'leave this page (also: Escape)' }
   };
@@ -471,6 +472,10 @@
         return launchApp(app);
       }
       case 'fullscreen': return toggleFullscreen();
+      case 'keyboard': {
+        if (!global.NeuralHijackKeyboard) throw new Error('no on-screen keyboard on this page');
+        return print(global.NeuralHijackKeyboard.command(args[0]));
+      }
       case 'clear':
       case 'cls': return clearShell();
       case 'exit': return exitPage();
