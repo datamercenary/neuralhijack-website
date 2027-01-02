@@ -142,7 +142,6 @@
     currentDirectory: facts.directory,
     exitTarget: 'home',
     layout: 'docked',
-    historyLimit: 6,
     inputFilter: /^[0-9]$/,
     keyboard: { layouts: ['numpad'], default: 'numpad' },
     commands: {},

@@ -27,7 +27,7 @@ When a choice comes up, pick the one that keeps the site static, fast on cheap p
 
 1. **MUST keep prompt I/O inside the prompt hierarchy.** When a page shows the prompt, echoed
    commands, output, errors, questions, scores and help text all go in as `.shell-line` rows inside
-   `#shell`. Long output scrolls inside `#shell`. Never add overlays, modals, toasts, pagers or
+   `#shell`. Long output pages through the shell's row window (see "Viewport"). Never add overlays, modals, toasts, pagers or
    `document.body` children to show prompt text. This rule has been broken before (a full-screen
    "screen viewer" for `help`/`ls`); check for it in every change. See "Prompt layouts" for what a
    page may change.
@@ -57,7 +57,7 @@ When a choice comes up, pick the one that keeps the site static, fast on cheap p
 
 ```html
 <cell id="shell">                         <!-- prompt root: everything the prompt shows lives here -->
-  <div class="shell-line">                <!-- echoed command or output row; scrolls inside #shell -->
+  <div class="shell-line">                <!-- echoed command or output row; `hidden` when outside the window -->
     <p><span>&gt; </span><span>ls</span></p>
   </div>
   <div class="shell-line">                <!-- the newest line is the active line -->
@@ -87,14 +87,28 @@ is where `#shell` sits and how many lines it shows.
 
 | Layout | Used by | What's allowed |
 |---|---|---|
-| **standard** | home prompt, first versions of study apps | `#shell` is the main content. The default line limit is 6 visible rows; older rows scroll within it. |
-| **docked** | data plot, apps with a visualization | The visualization comes first and `#shell` is docked below it (above the on-screen keyboard on mobile). The page sets its own line limit (the plot uses 3) and may turn off command echo. |
+| **standard** | home prompt, first versions of study apps | `#shell` is the main content and shows as many rows as fit on screen. |
+| **docked** | data plot, apps with a visualization | The visualization comes first and `#shell` is docked below it (above the on-screen keyboard on mobile). The page caps the rows with `historyLimit` (the plot uses 3) and may turn off command echo. |
 | **headless** | rain game, advanced games | `#shell` isn't shown. The app draws its own UI (HUD, start/pause screens) and handles keys in `pageConfig.onKey`. Input still goes through `NeuralHijackPrompt.input`; `Escape` still leaves. |
 
 Simple apps start as **standard** and may move to **docked** or **headless** as they grow. Their own
 visuals and game UI live outside `#shell`. Anything worded like prompt output (command results,
 errors, help) still goes in `#shell`, or isn't shown at all on a headless page. Don't invent a fourth
 place for it.
+
+### Viewport (no scrollbars)
+
+- The page MUST NOT get a scrollbar from the prompt, and `#shell` is not a scroll box. `js/input.js`
+  shows only the rows that fit, counting up from the newest. Rows outside that window stay in `#shell`
+  with the `hidden` attribute.
+- The window ends at the bottom of the visible viewport (`visualViewport`), or at the top of
+  `#keyboard` when the on-screen keyboard is showing. The engine watches `#keyboard` with a
+  ResizeObserver; if a page changes the layout some other way, call `NeuralHijackPrompt.refit()`.
+- `historyLimit` is an optional cap on the row count. Leave it unset to fill the screen.
+- Mouse wheel, a vertical swipe on `#shell`, and PageUp/PageDown move the window back through older
+  rows. Typing or new output jumps back to the newest.
+- Elements marked `data-nh-pwd` (the home `<h1>`) show `neuralhijack/<current folder>` and update on
+  `cd`.
 
 ### Commands and the site map
 
@@ -114,8 +128,8 @@ place for it.
 - Short aliases (`addition`, `rain`, …) are fine as long as they're listed in the site map.
 - Pages configure the prompt with `window.pageConfig` before loading `js/input.js`: `pageId`,
   `siteRoot` (relative, e.g. `'../../'`), `currentDirectory`, `exitTarget`, `layout`
-  (`standard` | `docked` | `headless`), `promptPrefix`, `historyLimit` (visible rows; older rows
-  scroll), `echoCommands`, `silentErrors`, `inputFilter` (RegExp or function for allowed characters),
+  (`standard` | `docked` | `headless`), `promptPrefix`, `historyLimit` (optional cap on visible
+  rows), `echoCommands`, `silentErrors`, `inputFilter` (RegExp or function for allowed characters),
   `keyboard` (see below), `commands` (help text plus optional `run` handlers),
   `onCommand(text, ctx)` for a page's own grammar (`mu=2`), and `onKey(key)` for headless apps.
 - Pages talk to the prompt only through `NeuralHijackPrompt`: `print(text, className)` writes rows
@@ -150,6 +164,8 @@ place for it.
   to a legend in the background colour `rgb(33, 40, 37)`. The old SVG key art in `keys/` is retired.
 - One shared script (planned: `js/keyboard.js`) renders the layouts. Each key calls
   `NeuralHijackPrompt.input(key)` and nothing else: the keyboard never reads or writes `#shell`.
+- Mount it as `<div id="keyboard">`. The prompt's window fits above it automatically (see
+  "Viewport"); toggle it with the `hidden` attribute.
 - Use `pointerdown` and `touch-action: manipulation` (no double-tap zoom). Keys are at least ~44 px,
   `user-select: none`, and the keyboard is fixed to the bottom without covering the active prompt line.
 

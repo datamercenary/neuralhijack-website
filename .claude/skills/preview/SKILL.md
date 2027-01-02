@@ -37,6 +37,8 @@ Run it in the background and stop it by its process/task id when you're done.
    up by itself, the toggle cycles only through the layouts the page allows, the taps reach
    `input(key)`, the active line stays visible above the keyboard, and the page doesn't zoom or
    scroll sideways.
+   The page never shows a scrollbar: the shell shows the rows that fit above the bottom of the screen
+   (or the keyboard), and wheel / swipe / PageUp reveal older ones.
    On desktop, `fullscreen` toggles fullscreen and browser shortcuts such as Ctrl+R stay blocked.
 4. **Real phone** whenever input or layout changed: emulation doesn't catch touch latency,
    double-tap zoom, or the iOS Safari toolbar resizing the viewport.

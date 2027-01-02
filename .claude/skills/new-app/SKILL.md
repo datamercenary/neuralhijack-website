@@ -39,7 +39,7 @@ Every path is relative.
       currentDirectory: 'math/subtraction',
       exitTarget: 'home',
       layout: 'standard',          // or 'docked' / 'headless'
-      historyLimit: 6,             // visible rows; older rows scroll inside #shell
+      // historyLimit: 3,          // optional row cap; unset = fill the screen
       // inputFilter: /^[0-9]$/,   // allowed characters
       keyboard: { layouts: ['numpad'], default: 'numpad' },
       commands: { /* name: { usage, description, run } */ },
