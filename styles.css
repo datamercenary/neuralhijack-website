@@ -13,12 +13,13 @@ body {
     font-style: normal;
   }
 
-  /* The prompt root. Rows scroll inside it; js/input.js sets max-height from pageConfig.historyLimit. */
+  /*
+   * The prompt root. No scrollbar: js/input.js shows only the rows that fit above the bottom of the
+   * screen (or the on-screen keyboard) and hides the rest; wheel, swipe and PageUp/PageDown page
+   * through them.
+   */
   #shell {
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    scrollbar-color: rgba(114, 243, 187, 0.5) transparent;
+    touch-action: none;
   }
 
   #shell[hidden] {
@@ -58,6 +59,7 @@ body {
     font-weight: 400;
     font-style: normal;
     font-size: clamp(1.5rem, 7vw, 3rem); /* 3rem (the old 2em) on desktop, shrinks on phones */
+    overflow-wrap: anywhere;
   }
 
   h2 {

@@ -13,7 +13,8 @@
 
   const CURSOR = '\u2588';
   const SCROLLBACK_LIMIT = 200;
-  const DEFAULT_VISIBLE_LINES = 6;
+  const BOTTOM_GAP_PX = 4;
+  const WHEEL_PX_PER_ROW = 40;
 
   const history = [];
   let historyIndex = 0;
@@ -24,6 +25,13 @@
   let mount;
   let active = null;
   let typingTimer = null;
+
+  // Viewport window over the rows in #shell: rows outside it are `hidden`, never a scrollbar.
+  let scrollOffset = 0;        // rows hidden below the window (0 = showing the newest rows)
+  let windowAtTop = true;      // the oldest row is visible, so there is nothing further back
+  let shownCount = 0;
+  let activeHeight = 0;
+  let wheelCarry = 0;
 
   // ---------- DOM helpers ----------
 
@@ -38,8 +46,10 @@
     return Array.from(mount.children).filter(child => child.classList.contains('shell-line'));
   }
 
+  /* Jump the window back to the newest rows (after typing or new output). */
   function scrollToEnd() {
-    mount.scrollTop = mount.scrollHeight;
+    scrollOffset = 0;
+    refit();
   }
 
   function trimScrollback() {
@@ -51,18 +61,125 @@
     }
   }
 
-  function fitViewport() {
-    const lines = Number.isInteger(config.historyLimit) ? config.historyLimit : DEFAULT_VISIBLE_LINES;
-    const sample = mount.querySelector('.shell-line');
-    if (!sample || lines <= 0) {
-      mount.style.maxHeight = '';
-      return;
+  /*
+   * The lowest y (in viewport px) the shell may reach: the bottom of the visible viewport, minus
+   * the on-screen keyboard (#keyboard) when it is showing, minus the body's bottom margin.
+   */
+  function bottomLimit() {
+    const root = document.documentElement;
+    let bottom = root.clientHeight;
+    if (global.visualViewport) bottom = Math.min(bottom, global.visualViewport.height);
+    const keyboard = document.getElementById('keyboard');
+    if (keyboard && !keyboard.hidden && keyboard.getClientRects().length > 0) {
+      bottom = Math.min(bottom, keyboard.getBoundingClientRect().top);
     }
-    const rowStyle = getComputedStyle(sample);
-    const lineStyle = getComputedStyle(sample.firstElementChild || sample);
-    const lineHeight = parseFloat(lineStyle.lineHeight) || parseFloat(lineStyle.fontSize) * 1.25;
-    const rowHeight = lineHeight + (parseFloat(rowStyle.marginTop) || 0) + (parseFloat(rowStyle.marginBottom) || 0);
-    mount.style.maxHeight = `${Math.ceil(rowHeight * lines + 2)}px`;
+    const bodyMargin = parseFloat(getComputedStyle(document.body).marginBottom) || 0;
+    return bottom - bodyMargin - BOTTOM_GAP_PX;
+  }
+
+  /*
+   * Show as many rows as fit, counting up from the bottom of the window. The window's newest row
+   * is always shown, even if it alone is too tall. pageConfig.historyLimit optionally caps the
+   * row count (the docked plot uses 3).
+   */
+  function refit() {
+    if (!mount || mount.hidden) return;
+    const all = rows();
+    scrollOffset = Math.max(0, Math.min(scrollOffset, all.length - 1));
+    const end = all.length - 1 - scrollOffset;
+    const cap = Number.isInteger(config.historyLimit) && config.historyLimit > 0 ? config.historyLimit : Infinity;
+    const limit = bottomLimit();
+
+    for (const row of all) row.hidden = true;
+    shownCount = 0;
+    windowAtTop = true;
+    for (let i = end; i >= 0; i -= 1) {
+      if (shownCount >= cap) {
+        windowAtTop = false;
+        break;
+      }
+      all[i].hidden = false;
+      if (shownCount > 0 && mount.getBoundingClientRect().bottom > limit) {
+        all[i].hidden = true;
+        windowAtTop = false;
+        break;
+      }
+      shownCount += 1;
+    }
+    // Scrolled all the way back with room to spare: fill downward with newer rows, so the
+    // window stays full and scrollOffset never overshoots the oldest row.
+    if (windowAtTop) {
+      let next = end + 1;
+      while (scrollOffset > 0 && next < all.length && shownCount < cap) {
+        all[next].hidden = false;
+        if (mount.getBoundingClientRect().bottom > limit) {
+          all[next].hidden = true;
+          break;
+        }
+        scrollOffset -= 1;
+        shownCount += 1;
+        next += 1;
+      }
+    }
+    if (active) activeHeight = active.row.offsetHeight;
+  }
+
+  /* Move the window: positive = back to older rows, negative = toward the newest. */
+  function scrollRows(delta) {
+    if (delta > 0 && windowAtTop) return;
+    const next = Math.max(0, scrollOffset + delta);
+    if (next === scrollOffset) return;
+    scrollOffset = next;
+    refit();
+  }
+
+  /* Refit only when the active line's height changed (it wrapped or unwrapped). */
+  function refitIfActiveResized() {
+    if (active && active.row.offsetHeight !== activeHeight) refit();
+  }
+
+  function onWheel(event) {
+    if (mount.hidden) return;
+    const px = event.deltaMode === 1 ? event.deltaY * 20 : event.deltaMode === 2 ? event.deltaY * 400 : event.deltaY;
+    wheelCarry += px;
+    const steps = Math.trunc(wheelCarry / WHEEL_PX_PER_ROW);
+    if (steps) {
+      wheelCarry -= steps * WHEEL_PX_PER_ROW;
+      scrollRows(-steps);
+    }
+  }
+
+  function enableTouchScroll() {
+    let lastY = null;
+    let carry = 0;
+    mount.addEventListener('touchstart', event => {
+      lastY = event.touches[0].clientY;
+      carry = 0;
+    }, { passive: true });
+    mount.addEventListener('touchmove', event => {
+      if (lastY === null) return;
+      event.preventDefault();
+      const y = event.touches[0].clientY;
+      carry += y - lastY;
+      lastY = y;
+      const rowHeight = (active ? active.row.offsetHeight : 0) || 30;
+      const steps = Math.trunc(carry / rowHeight);
+      if (steps) {
+        carry -= steps * rowHeight;
+        scrollRows(steps); // dragging down reveals older rows, like a terminal on a phone
+      }
+    }, { passive: false });
+    mount.addEventListener('touchend', () => { lastY = null; }, { passive: true });
+  }
+
+  /* Elements marked data-nh-pwd show the current folder, e.g. "neuralhijack/math/addition". */
+  function updatePwdDisplays() {
+    const path = currentDirectory() === 'root' ? '' : currentDirectory();
+    const parts = `neuralhijack/${path}`.split(/(?<=\/)/); // keep each '/' on the part before it
+    for (const element of document.querySelectorAll('[data-nh-pwd]')) {
+      // Allow line breaks after each '/' so long paths wrap on phones (<wbr>, no innerHTML).
+      element.replaceChildren(...parts.flatMap((part, i) => (i ? [document.createElement('wbr'), part] : [part])));
+    }
   }
 
   // ---------- active line ----------
@@ -93,6 +210,7 @@
     if (!active) return;
     active.textSpan.textContent = active.value;
     active.cursorSpacer.textContent = active.value.slice(0, active.position);
+    refitIfActiveResized();
   }
 
   function setText(value, position = value.length) {
@@ -105,6 +223,7 @@
   function setPrefix(prefix) {
     active.prefixSpan.textContent = prefix;
     active.prefixSpacer.textContent = prefix;
+    refitIfActiveResized();
   }
 
   /* Replace the active line's prefix, e.g. with a drill question. typeMs > 0 types it out. */
@@ -163,6 +282,7 @@
     for (const row of rows()) {
       if (!active || row !== active.row) row.remove();
     }
+    scrollToEnd();
   }
 
   // ---------- site map and paths ----------
@@ -334,6 +454,7 @@
         const destination = normalizePath(args[0] || '/');
         if (!directory(destination)) throw new Error(`not a directory: ${args[0]}`);
         config.currentDirectory = destination;
+        updatePwdDisplays();
         return print(displayPath(destination));
       }
       case 'run': {
@@ -398,10 +519,12 @@
   function input(key, options = {}) {
     if (typeof config.onKey === 'function' && config.onKey(key, options)) return;
     if (key === 'PageUp' || key === 'PageDown') {
-      mount.scrollTop += (key === 'PageUp' ? -1 : 1) * mount.clientHeight * 0.9;
+      const page = Math.max(1, shownCount - 1);
+      scrollRows(key === 'PageUp' ? page : -page);
       return;
     }
     if (!active) return;
+    if (scrollOffset) scrollToEnd();
     const { value, position } = active;
 
     try {
@@ -428,7 +551,6 @@
     } catch (error) {
       printError(error.message);
     }
-    if (active) scrollToEnd();
   }
 
   function onKeyDown(event) {
@@ -456,9 +578,15 @@
     mount.setAttribute('aria-live', 'polite');
     siteRoot = new URL(config.siteRoot || './', document.baseURI);
 
+    updatePwdDisplays();
     makeActiveLine();
-    fitViewport();
-    global.addEventListener('resize', fitViewport);
+    global.addEventListener('resize', refit);
+    if (global.visualViewport) global.visualViewport.addEventListener('resize', refit);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(refit);
+    const keyboard = document.getElementById('keyboard');
+    if (keyboard && global.ResizeObserver) new ResizeObserver(refit).observe(keyboard);
+    document.addEventListener('wheel', onWheel, { passive: true });
+    enableTouchScroll();
     document.addEventListener('keydown', onKeyDown, true);
   }
 
@@ -469,6 +597,7 @@
     print,
     setPrompt,
     clear: clearShell,
+    refit,
     getText: () => (active ? active.value : ''),
     setText: value => setText(String(value))
   };
