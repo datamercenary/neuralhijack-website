@@ -1,117 +1,111 @@
 /*
- * Timed arithmetic facts drill, shared by math/<operation>/facts.html.
- * The page sets window.factsConfig; this script builds the lattice and window.pageConfig.
- * All text goes through the shared prompt (js/input.js). The lattice is the page's visualization.
- *
- * factsConfig: { pageId, title, symbol, answer(a, b), min, max, durationMs }
- * (Stepping stone toward the shared study engine described in AGENTS.md.)
+ * Timed arithmetic facts drill, shared by math/<operation>/facts.html, built on the study engine
+ * (js/study-engine.js). The page sets window.factsConfig = { pageId, title, directory, content };
+ * content is the URL of a JSON set in content/math/. The engine picks questions (weak, slow,
+ * overdue and new facts come up more) and records every answer in localStorage, so the lattice
+ * shows progress across visits. All text goes through the shared prompt (js/input.js).
  */
 (function (global) {
   'use strict';
 
   const facts = global.factsConfig;
+  const Study = global.NeuralHijackStudy;
   const TYPE_MS = 12;
   const READY = 'Ready (1 = yes / 0 = no)? ';
   const AGAIN = 'Try again (1 = yes / 0 = no)? ';
   const BASE = [147, 209, 189];
   const RIGHT = [112, 120, 212];
   const WRONG = [212, 112, 112];
+  const DEFAULT_DURATION_MS = 180000;
+
+  const state = { set: null, store: null, session: null, running: false, askedAt: 0, timer: null, squares: new Map() };
+
+  function prompt() { return global.NeuralHijackPrompt; }
 
   function mix(color, alpha) {
     const channel = i => Math.round(alpha * color[i] + (1 - alpha) * BASE[i]);
     return `rgba(${channel(0)}, ${channel(1)}, ${channel(2)}, ${alpha})`;
   }
 
-  class Question {
-    constructor(a, b, element) {
-      this.a = a;
-      this.b = b;
-      this.element = element;
-      this.right = 1;
-      this.wrong = 1;
-      this.maxInfo = 8;
+  /* Lattice colour from stored stats: blue = known, red = shaky, stronger with more answers. */
+  function paint(itemId) {
+    const square = state.squares.get(itemId);
+    if (!square) return;
+    const stats = state.store.stats(itemId);
+    if (!stats.n) {
+      square.style.backgroundColor = '';
+      return;
     }
+    const confidence = Math.min(1, stats.n / 4);
+    const balance = (Study.accuracy(stats) - 0.5) * 2 * confidence;
+    square.style.backgroundColor =
+      balance > 0.05 ? mix(RIGHT, balance) : balance < -0.05 ? mix(WRONG, -balance) : `rgba(${BASE.join(', ')}, 0.6)`;
+  }
 
-    text() { return `${this.a} ${facts.symbol} ${this.b} = `; }
-
-    isCorrect(value) { return Number(value) === facts.answer(this.a, this.b); }
-
-    record(correct) {
-      if (correct) this.right += 1;
-      else this.wrong += 1;
-      if (this.right + this.wrong > this.maxInfo) {
-        if (this.wrong > 0) this.wrong -= 1;
-        else this.right -= 1;
+  function buildLattice() {
+    const { min, max } = state.set.generator;
+    const size = max - min + 1;
+    const lattice = document.getElementById('lattice');
+    lattice.replaceChildren();
+    for (let a = min; a <= max; a += 1) {
+      const row = document.createElement('div');
+      row.className = 'row';
+      for (let b = min; b <= max; b += 1) {
+        const square = document.createElement('div');
+        square.className = 'sq';
+        square.style.width = `${100 / size}%`;
+        row.appendChild(square);
+        const item = state.set.items.find(i => i.data.a === a && i.data.b === b);
+        if (item) state.squares.set(item.id, square);
       }
-      this.paint();
+      lattice.appendChild(row);
     }
-
-    paint() {
-      const balance = this.right - this.wrong;
-      const alpha = Math.abs(balance) / Math.max(this.right, this.wrong);
-      this.element.style.backgroundColor =
-        balance > 0 ? mix(RIGHT, alpha) : balance < 0 ? mix(WRONG, alpha) : `rgba(${BASE.join(', ')}, 0.6)`;
-    }
+    for (const id of state.squares.keys()) paint(id);
   }
 
-  const size = facts.max - facts.min + 1;
-  const lattice = document.getElementById('lattice');
-  const grid = [];
-  for (let i = 0; i < size; i += 1) {
-    const row = document.createElement('div');
-    row.className = 'row';
-    const line = [];
-    for (let j = 0; j < size; j += 1) {
-      const square = document.createElement('div');
-      square.className = 'sq';
-      square.style.width = `${100 / size}%`;
-      row.appendChild(square);
-      line.push(new Question(facts.min + i, facts.min + j, square));
-    }
-    lattice.appendChild(row);
-    grid.push(line);
+  function label(item) {
+    return item.prompt.replace(/\s*=\s*$/, '');
   }
-
-  const state = { running: false, question: null, right: 0, wrong: 0, timer: null };
-
-  function prompt() { return global.NeuralHijackPrompt; }
 
   function ask() {
-    const i = Math.floor(Math.random() * size);
-    const j = Math.floor(Math.random() * size);
-    state.question = grid[i][j];
-    prompt().setPrompt(state.question.text(), { typeMs: TYPE_MS });
+    const item = state.session.next();
+    prompt().setPrompt(item.prompt, { typeMs: TYPE_MS });
+    state.askedAt = performance.now() + item.prompt.length * TYPE_MS; // time from when it's fully shown
   }
 
   function start() {
+    state.session = Study.createSession({ set: state.set, store: state.store });
     state.running = true;
-    state.right = 0;
-    state.wrong = 0;
-    state.timer = setTimeout(finish, facts.durationMs);
+    state.timer = setTimeout(finish, (state.set.session && state.set.session.durationMs) || DEFAULT_DURATION_MS);
     ask();
   }
 
   function finish() {
     const shell = prompt();
-    const pending = shell.getText();
-    if (state.question) {
-      // Credit a correct answer that was typed but not yet submitted, as the original drill did.
-      if (pending && state.question.isCorrect(pending)) {
-        state.question.record(true);
-        state.right += 1;
+    const current = state.session.current;
+    if (current) {
+      const pending = shell.getText();
+      // Credit a correct answer typed but not yet submitted; otherwise don't count the question.
+      if (pending && Study.checkAnswer(current, pending, state.set.answerType)) {
+        state.session.answer(pending, performance.now() - state.askedAt);
+        paint(current.id);
+      } else {
+        state.session.skip();
       }
-      shell.print(`${state.question.text()}${pending || '-'}`, 'dim');
+      shell.print(`${current.prompt}${pending || '-'}`, 'dim');
     }
     state.running = false;
-    state.question = null;
-    const total = state.right + state.wrong;
-    const percent = total ? Math.round((1000 * state.right) / total) / 10 : 0;
-    shell.print(`Time! Score ${state.right} / ${total} (${percent}%)`);
+    const summary = state.session.summary();
+    shell.print(`Time! Score ${summary.right} / ${summary.total} (${summary.percent}%)`);
+    if (summary.weakest.length) shell.print(`Practice these: ${summary.weakest.map(label).join(', ')}`);
     shell.setText('');
     shell.setPrompt(AGAIN, { typeMs: TYPE_MS });
   }
 
   function onCommand(text, context) {
+    if (!state.set) {
+      return { message: 'still loading the facts…', error: true };
+    }
     if (!state.running) {
       if (text === '1') {
         start();
@@ -125,19 +119,26 @@
       return { message: 'type 1 to start or 0 to leave', error: true };
     }
 
-    const correct = state.question.isCorrect(text);
-    state.question.record(correct);
-    if (correct) state.right += 1;
-    else state.wrong += 1;
-    if (context.row) context.row.classList.add(correct ? 'correct' : 'wrong');
+    const item = state.session.current;
+    const result = state.session.answer(text, performance.now() - state.askedAt);
+    paint(item.id);
+    if (context.row) context.row.classList.add(result.correct ? 'correct' : 'wrong');
+    if (!result.correct) context.print(`${label(item)} = ${result.expected}`, 'dim');
     ask();
     return true;
+  }
+
+  function welcome() {
+    const all = Object.values(state.store.allStats());
+    if (!all.length) return;
+    const known = all.filter(stats => stats.n >= 3 && Study.accuracy(stats) >= 0.8).length;
+    prompt().print(`Welcome back: ${all.length} of ${state.set.items.length} facts practiced, ${known} known.`, 'dim');
   }
 
   global.pageConfig = {
     pageId: facts.pageId,
     title: facts.title,
-    about: `${facts.title}: answer as many as you can in ${Math.round(facts.durationMs / 60000)} minutes.`,
+    about: `${facts.title}: a timed drill. Facts you miss or answer slowly come up more often, and your progress is saved in this browser.`,
     siteRoot: '../../',
     currentDirectory: facts.directory,
     exitTarget: 'home',
@@ -148,5 +149,15 @@
     onCommand
   };
 
-  global.addEventListener('DOMContentLoaded', () => prompt().setPrompt(READY, { typeMs: TYPE_MS }));
+  Study.loadSet(facts.content)
+    .then(set => {
+      state.set = set;
+      state.store = Study.createStore(set.id);
+      buildLattice();
+      welcome();
+      prompt().setPrompt(READY, { typeMs: TYPE_MS });
+    })
+    .catch(error => {
+      prompt().print(`could not load the facts: ${error.message}`, 'wrong');
+    });
 })(window);
