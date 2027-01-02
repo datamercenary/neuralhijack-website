@@ -2,7 +2,7 @@ body {
     background: rgb(33, 40, 37);
     color: rgb(147, 209, 182);
     text-shadow: 0 0 4px rgb(114, 243, 187);
-    font-size: 1.5rem;
+    font-size: clamp(1rem, 4.2vw, 1.5rem); /* 1.5rem on laptops and tablets, about 1rem on phones */
     font-family: "Share Tech Mono", monospace;
     cursor: url('cursor.png'),auto;
   }
@@ -39,6 +39,37 @@ body {
     font-style: normal;
     white-space: break-spaces;
     overflow-wrap: anywhere;
+  }
+
+  /* Two-column output (help, ls): side by side, description wraps under its own column. */
+  .shell-line p.cols {
+    padding-left: 18ch;
+    text-indent: -18ch;
+  }
+
+  .cols .col-key {
+    display: inline-block;
+    min-width: 18ch;
+    text-indent: 0;
+    vertical-align: top;
+  }
+
+  /* Phones: stack the columns, description indented under its command. */
+  @media (max-width: 600px) {
+    .shell-line p.cols {
+      padding-left: 0;
+      text-indent: 0;
+    }
+
+    .cols .col-key,
+    .cols .col-desc {
+      display: block;
+    }
+
+    .cols .col-desc {
+      padding-left: 2ch;
+      opacity: 0.8;
+    }
   }
 
   /* Cursor overlay: same box as the text line, so the invisible spacers wrap exactly like the text. */

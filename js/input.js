@@ -261,12 +261,23 @@
 
   // ---------- output ----------
 
-  /* Write output rows into #shell, above the active line. className: 'wrong', 'correct', … */
+  /*
+   * Write output rows into #shell, above the active line. className: 'wrong', 'correct', …
+   * message is a string (split on newlines) or an array of lines, where a line may be a
+   * [key, description] pair: those render as two columns that stack on narrow screens.
+   */
   function print(message, className = '') {
     if (message === undefined || message === null || message === '') return;
-    for (const text of String(message).split('\n')) {
+    const lines = Array.isArray(message) ? message : String(message).split('\n');
+    for (const line of lines) {
       const row = makeElement('div', 'shell-line');
-      row.appendChild(makeElement('p', className, text));
+      if (Array.isArray(line)) {
+        const paragraph = makeElement('p', `cols ${className}`.trim());
+        paragraph.append(makeElement('span', 'col-key', line[0]), makeElement('span', 'col-desc', line[1] || ''));
+        row.appendChild(paragraph);
+      } else {
+        row.appendChild(makeElement('p', className, line));
+      }
       if (active) mount.insertBefore(row, active.row);
       else mount.appendChild(row);
     }
@@ -342,22 +353,18 @@
     return true;
   }
 
-  function column(text, width) {
-    return text.length >= width ? `${text}  ` : text.padEnd(width);
-  }
-
   function listDirectory(path) {
     const entry = directory(path);
     if (!entry) throw new Error(`not a directory: ${path}`);
     const lines = [];
     for (const child of entry.children || []) {
       const name = `${child.split('/').pop()}/`;
-      lines.push(`${column(name, 18)}${(directory(child) || {}).description || ''}`.trimEnd());
+      lines.push([name, (directory(child) || {}).description || '']);
     }
     for (const app of appList().filter(item => item.parent === path)) {
-      lines.push(`${column(app.path.split('/').pop(), 18)}${app.description || ''}`.trimEnd());
+      lines.push([app.path.split('/').pop(), app.description || '']);
     }
-    return lines.length ? lines.join('\n') : '(empty)';
+    return lines.length ? lines : '(empty)';
   }
 
   // ---------- commands ----------
@@ -383,14 +390,14 @@
 
   function showHelp(topic) {
     if (!topic) {
-      const lines = Object.values(builtIns).map(c => `${column(c.usage, 18)}${c.description}`);
+      const lines = Object.values(builtIns).map(c => [c.usage, c.description]);
       const page = pageCommands();
       if (page.length) {
         lines.push('', 'on this page:');
-        for (const c of page) lines.push(`${column(c.usage, 18)}${c.description}`.trimEnd());
+        for (const c of page) lines.push([c.usage, c.description]);
       }
       lines.push('', 'ls shows what is here; help <name> describes it.');
-      print(lines.join('\n'));
+      print(lines);
       return;
     }
 
