@@ -1,0 +1,7 @@
+{
+  "id": "math/addition-0-12",
+  "title": "Addition Facts",
+  "answerType": "number",
+  "generator": { "type": "arithmetic", "op": "+", "symbol": "+", "min": 0, "max": 12 },
+  "session": { "durationMs": 180000 }
+}

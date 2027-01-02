@@ -1,0 +1,7 @@
+{
+  "id": "math/multiplication-0-12",
+  "title": "Multiplication Facts",
+  "answerType": "number",
+  "generator": { "type": "arithmetic", "op": "*", "symbol": "×", "min": 0, "max": 12 },
+  "session": { "durationMs": 300000 }
+}
